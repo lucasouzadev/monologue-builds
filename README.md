@@ -1,5 +1,25 @@
 # monologue-builds
 
+## For reviewers
+
+Monologue is a local-first iPhone app: what you write stays on the device, and there is no account. The source is private because the app is headed for a commercial launch; this repository shows how it is built, tested and shipped.
+
+**What the private repository holds**
+- **App:** Expo and React Native with TypeScript for the screens and logic.
+- **Native:** about 80 Swift files in native modules of its own (custom screens, sheets and menus, on-device text recognition) bridged into React Native, plus home-screen widgets and a share extension.
+- **Relay:** a small end-to-end encrypted relay on Cloudflare Workers and D1 that holds sealed messages it cannot read.
+- **Updates:** over-the-air updates through EAS Update, kept apart from native builds.
+- **Tests:** about 190 test files on the TypeScript side, plus Swift unit tests.
+
+**What runs here**
+- **Builds:** signed native builds (Android APK, iOS for TestFlight) with encrypted artifacts.
+- **E2E:** Maestro flows on the iOS simulator and an Android emulator, in light and dark mode.
+- **Swift check:** compiles and tests the Swift packages.
+- **OTA:** publishes JS-only updates.
+
+Happy to walk through the code on a call.
+
+
 Public CI repository for the private `lucasouzadev/monologue` app: native builds, OTA updates and Maestro E2E on
 GitHub-hosted runners. It contains **no app source** (the workflows check the private repo out with `SOURCE_REPO_TOKEN`).
 Everything is `workflow_dispatch` (manual); nothing runs on push/PR/schedule.
