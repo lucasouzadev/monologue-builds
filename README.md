@@ -12,8 +12,8 @@ Monologue is a local-first iPhone app: what you write stays on the device, and t
 - **Tests:** about 190 test files on the TypeScript side, plus Swift unit tests.
 
 **What runs here**
-- **Builds:** signed native builds (Android APK, iOS for TestFlight) with encrypted artifacts.
-- **E2E:** Maestro flows on the iOS simulator and an Android emulator, in light and dark mode.
+- **Builds:** signed iOS builds for TestFlight, with encrypted artifacts.
+- **E2E:** Maestro flows on the iOS simulator, in light and dark mode.
 - **Swift check:** compiles and tests the Swift packages.
 - **OTA:** publishes JS-only updates.
 
