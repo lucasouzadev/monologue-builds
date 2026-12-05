@@ -9,7 +9,7 @@ Monologue is a local-first iPhone app: what you write stays on the device, and t
 - **Native:** about 80 Swift files in native modules of its own (custom screens, sheets and menus, on-device text recognition) bridged into React Native, plus home-screen widgets and a share extension.
 - **Relay:** a small end-to-end encrypted relay on Cloudflare Workers and D1 that holds sealed messages it cannot read.
 - **Updates:** over-the-air updates through EAS Update, kept apart from native builds.
-- **Tests:** about 190 test files on the TypeScript side, plus Swift unit tests.
+- **Tests:** about 200 test files on the TypeScript side, plus Swift unit tests.
 
 **What runs here**
 - **Builds:** signed iOS builds for TestFlight, with encrypted artifacts.
