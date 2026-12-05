@@ -16,7 +16,6 @@ Helper: `tools/ci.sh` (REST only; `gh workflow run` does not work in Claude Code
 Maestro flows: `maestro/flows/NN-*.yaml`, runner `maestro/run.sh`, Android harness `maestro/android-e2e.sh`.
 Screenshots of the latest E2E are force-pushed to branches `screens-android` and `screens-ios` of this repo.
 
-Full operating guide for agents: `docs/agents/TOOLING_AND_E2E_RUNBOOK.md` in the private repo.
 
 For tester OTA updates, choose `channel=testers` and the installed binary's `native_baseline`
 (currently `16`, the workflow default). The `testers` channel uses the EAS `production`
