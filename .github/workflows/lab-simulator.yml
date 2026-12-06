@@ -1,0 +1,153 @@
+name: Lab simulator (still screens of one lab fixture, no Maestro)
+run-name: Lab simulator @ ${{ inputs.source_ref }} · ${{ inputs.fixture }}
+
+# Manual. Builds the app FOR THE SIMULATOR from the private source with the component lab switched on, starts straight on one
+# lab fixture (no deep link, no tap, no Maestro) and takes still screenshots in light and dark.
+# Nothing here is signed, installable on a device, or published as an OTA. Screens are encrypted like all other visual evidence
+# of this repository (SECURE_QA_ARTIFACTS.md): no plaintext image ever leaves the runner.
+on:
+  workflow_dispatch:
+    inputs:
+      authorize_native_build:
+        description: I authorize this iOS simulator build execution
+        type: boolean
+        required: true
+        default: false
+      source_ref:
+        description: Branch, tag or SHA of the private lucasouzadev/monologue repository
+        type: string
+        required: true
+        default: main
+      fixture:
+        description: Lab fixture id to open (apps/mobile/src/lab/fixtures.tsx), lowercase letters, digits and dashes
+        type: string
+        required: true
+        default: tab-bar-states
+      native_baseline:
+        description: Native baseline label embedded in the build
+        type: choice
+        required: true
+        default: '17'
+        options: ['25', '24', '23', '22', '21', '20', '19', '18', '17', '16', '15', '14', '13', '12', '11', '10', '09', '08', '07', '06']
+
+permissions:
+  contents: read
+
+env:
+  CI: '1'
+  EXPO_NO_TELEMETRY: '1'
+  MONOLOGUE_NATIVE_BASELINE: ${{ inputs.native_baseline }}
+  # The lab needs neither extension; leaving them out shortens the build and removes two places it can fail.
+  MONOLOGUE_IOS_SHARE_EXTENSION: 'off'
+  MONOLOGUE_IOS_WIDGET_EXTENSION: 'off'
+  # Read at bundle time by apps/mobile/app/index.tsx: the root opens this fixture. The owner's builds and OTAs have neither.
+  EXPO_PUBLIC_COMPASSO_LAB: '1'
+  EXPO_PUBLIC_COMPASSO_LAB_START: ${{ inputs.fixture }}
+  EXPO_PUBLIC_SUPABASE_URL: ${{ vars.EXPO_PUBLIC_SUPABASE_URL }}
+  EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ${{ vars.EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY }}
+
+jobs:
+  lab:
+    runs-on: macos-26
+    timeout-minutes: 90
+    env:
+      EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+      DEVELOPER_DIR: ${{ vars.IOS_DEVELOPER_DIR || '/Applications/Xcode_26.6.app/Contents/Developer' }}
+      FIXTURE: ${{ inputs.fixture }}
+    steps:
+      - name: Require authorization for this execution
+        run: test "${{ inputs.authorize_native_build }}" = true || { echo 'Explicit build authorization is required.'; exit 1; }
+      - name: Fixture id is a plain slug
+        run: printf '%s' "$FIXTURE" | grep -Eq '^[a-z0-9][a-z0-9-]{0,63}$' || { echo 'fixture must match ^[a-z0-9][a-z0-9-]{0,63}$'; exit 1; }
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          path: builds
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          repository: lucasouzadev/monologue
+          ref: ${{ inputs.source_ref }}
+          token: ${{ secrets.SOURCE_REPO_TOKEN }}
+          persist-credentials: false
+          path: src
+      - uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4
+        with:
+          package_json_file: src/package.json
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: src/pnpm-lock.yaml
+      - name: Require private QA evidence encryption before building
+        env:
+          ARTIFACT_PASSPHRASE: ${{ secrets.M2_QA_EVIDENCE_PASSPHRASE }}
+        run: node -e "if ((process.env.ARTIFACT_PASSPHRASE || '').length < 24) { console.error('A strong private QA evidence secret is required.'); process.exit(2); }"
+      - uses: expo/expo-github-action@c7b66a9c327a43a8fa7c0158e7f30d6040d2481e # v8
+        with:
+          eas-version: 24.8.0
+          packager: npm
+          token: ${{ secrets.EXPO_TOKEN }}
+      - name: Install dependencies
+        working-directory: src
+        run: pnpm install --frozen-lockfile
+      - name: Compile the app for the iOS simulator (EAS --local, no signing)
+        working-directory: src/apps/mobile
+        run: |
+          mkdir -p "$RUNNER_TEMP/sim"
+          # github-simulator-lab sits on the channel "lab-ci", where no OTA is ever published: a relaunch cannot swap the lab bundle.
+          eas build --local --platform ios --profile github-simulator-lab --non-interactive --output "$RUNNER_TEMP/sim/Monologue.tar.gz"
+      - name: Boot a simulator and install the app
+        run: |
+          tar -xzf "$RUNNER_TEMP/sim/Monologue.tar.gz" -C "$RUNNER_TEMP/sim"
+          APP=$(find "$RUNNER_TEMP/sim" -maxdepth 2 -name '*.app' | head -1)
+          UDID=$(xcrun simctl list devices available -j | python3 -c "import json,sys; d=json.load(sys.stdin)['devices']; c=[x for k,v in d.items() if 'iOS' in k for x in v if 'iPhone' in x['name'] and x['isAvailable']]; print((c[-1] if c else {})['udid'])")
+          test -n "$UDID" || { echo 'No iPhone simulator available'; exit 1; }
+          xcrun simctl boot "$UDID"
+          xcrun simctl bootstatus "$UDID" -b
+          xcrun simctl install "$UDID" "$APP"
+          # A steady status bar, so two runs differ only where the app does.
+          xcrun simctl status_bar "$UDID" override --time 9:41 --batteryState charged --batteryLevel 100 --cellularBars 4 --wifiBars 3 || true
+          echo "SIM_UDID=$UDID" >> "$GITHUB_ENV"
+      - name: Open the fixture and take the screens (light, dark)
+        run: |
+          mkdir -p "$RUNNER_TEMP/lab"
+          for APPEARANCE in light dark; do
+            xcrun simctl ui "$SIM_UDID" appearance "$APPEARANCE"
+            xcrun simctl terminate "$SIM_UDID" app.monologue.mobile 2>/dev/null || true
+            xcrun simctl launch "$SIM_UDID" app.monologue.mobile
+            # Cold start, the root's redirect to /lab, and the fixture's own entry motion.
+            sleep 14
+            xcrun simctl io "$SIM_UDID" screenshot "$RUNNER_TEMP/lab/lab-$FIXTURE-$APPEARANCE.png"
+          done
+      - name: Result, content-free (names and sizes, nothing from the screen)
+        run: |
+          n=0
+          for f in "$RUNNER_TEMP"/lab/*.png; do
+            [ -f "$f" ] || continue
+            n=$((n+1))
+            echo "LAB $(basename "$f"): $(stat -f%z "$f") bytes, $(sips -g pixelWidth -g pixelHeight "$f" | awk '/pixel/{printf "%s ", $2}')"
+          done
+          echo "LAB captured $n screens for $FIXTURE"
+          test "$n" -ge 2 || { echo 'LAB FAIL: fewer than two screens'; exit 1; }
+      - name: Collect crash reports for the encrypted evidence
+        if: always()
+        run: |
+          mkdir -p "$RUNNER_TEMP/lab"
+          for f in "$HOME"/Library/Logs/DiagnosticReports/*.ips "$HOME"/Library/Logs/DiagnosticReports/*.crash; do
+            [ -f "$f" ] && cp "$f" "$RUNNER_TEMP/lab/crash-$(basename "$f").log" || true
+          done
+      - name: Encrypt the screens before upload
+        if: always()
+        env:
+          ARTIFACT_PASSPHRASE: ${{ secrets.M2_QA_EVIDENCE_PASSPHRASE }}
+        run: |
+          set -euo pipefail
+          tar -czf "$RUNNER_TEMP/visual-evidence.tgz" -C "$RUNNER_TEMP/lab" .
+          node builds/tools/encrypt-visual-evidence.mjs "$RUNNER_TEMP/visual-evidence.tgz" "$GITHUB_WORKSPACE/visual-evidence.tgz.enc"
+      - name: Publish encrypted evidence only
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: monologue-lab-encrypted-${{ github.run_id }}
+          path: visual-evidence.tgz.enc
+          if-no-files-found: error
+          retention-days: 3
