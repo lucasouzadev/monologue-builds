@@ -9,7 +9,8 @@ Everything is `workflow_dispatch` (manual), except `quality.yml`, which also run
 | `ota.yml` | JS/asset-only EAS Update to channel `development` / `preview` / `production` / `testers`, platform `all/ios/android` | No (standing authorization) |
 | `build.yml` | Signed native builds (APK, IPA → TestFlight), encrypted artifacts | **Yes, every execution** |
 | `e2e-android.yml` | Installs the APK of a `build.yml` run, warms the OTA, runs Maestro flows on an emulator (light + dark pass) | No (no compile) |
-| `e2e-ios.yml` | Compiles (cached) an iOS **simulator** build and runs the Maestro flows | **Yes** (native build) |
+| `e2e-ios.yml` | **Legacy.** Maestro flows of the old chat app, replaced by Compasso on 2026-11-13; they fail on today's app (e.g. `00b-build-stamp`) | **Yes** (native build) |
+| `e2e-compasso.yml` | Compiles an iOS **simulator** build of the current app (Compasso) and runs `maestro/compasso/flows` | **Yes** (native build) |
 | `android-smoke.yml` | Tiny launch-and-create smoke test of the APK | No |
 | `quality.yml` | Typecheck, lint and tests of the private source (no native build); the log shows only counts and failing names | No |
 
@@ -17,7 +18,7 @@ Helper: `tools/ci.sh` (REST only; `gh workflow run` does not work in Claude Code
 Maestro flows: `maestro/flows/NN-*.yaml`, runner `maestro/run.sh`, Android harness `maestro/android-e2e.sh`.
 Screenshots of the latest E2E are force-pushed to branches `screens-android` and `screens-ios` of this repo.
 
-Full operating guide for agents: `docs/agents/TOOLING_AND_E2E_RUNBOOK.md` in the private repo.
+The private repo no longer keeps an agent runbook (`docs/agents/` was removed); this README and `tools/ci.sh` are the operating guide.
 
 For tester OTA updates, choose `channel=testers` and the installed binary's `native_baseline`
 (currently `16`, the workflow default). The `testers` channel uses the EAS `production`
