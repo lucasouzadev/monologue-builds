@@ -21,11 +21,11 @@ on:
         required: true
         default: main
       fixture:
-        description: Synthetic lab fixture to open (apps/mobile/src/lab/fixtures.tsx). A fixed list, because its screens are published unencrypted
+        description: Synthetic lab fixture to open (apps/mobile/src/lab/fixtures.tsx), or diary = the real diary screen of a clean install (no data, a fresh simulator each run). A fixed list, because its screens are published unencrypted
         type: choice
         required: true
         default: tab-bar-states
-        options: [tab-bar-states, tab-bar, format-bar, tag-field, probe-selftest]
+        options: [tab-bar-states, tab-bar, format-bar, tag-field, probe-selftest, diary]
       native_baseline:
         description: Native baseline label embedded in the build
         type: choice
