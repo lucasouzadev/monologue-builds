@@ -2,7 +2,7 @@
 
 Public CI repository for the private `lucasouzadev/monologue` app: native builds, OTA updates and Maestro E2E on
 GitHub-hosted runners. It contains **no app source** (the workflows check the private repo out with `SOURCE_REPO_TOKEN`).
-Everything is `workflow_dispatch` (manual); nothing runs on push/PR/schedule.
+Everything is `workflow_dispatch` (manual), except `quality.yml`, which also runs every 6 hours on `main`.
 
 | Workflow | Purpose | Needs owner permission |
 | --- | --- | --- |
@@ -12,7 +12,7 @@ Everything is `workflow_dispatch` (manual); nothing runs on push/PR/schedule.
 | `e2e-ios.yml` | **Legacy.** Maestro flows of the old chat app, replaced by Compasso on 2026-11-13; they fail on today's app (e.g. `00b-build-stamp`) | **Yes** (native build) |
 | `e2e-compasso.yml` | Compiles an iOS **simulator** build of the current app (Compasso) and runs `maestro/compasso/flows` | **Yes** (native build) |
 | `android-smoke.yml` | Tiny launch-and-create smoke test of the APK | No |
-| `lab-simulator.yml` | Simulator build with the component lab on; opens one synthetic lab fixture and takes still screens (light, dark), no Maestro. The screens are uploaded unencrypted for 1 day (owner exception, see AGENTS.md); crash reports stay encrypted | **Yes** (simulator build, per run) |
+| `quality.yml` | Typecheck, lint and tests of the private source (no native build); the log shows only counts and failing names | No |
 
 Helper: `tools/ci.sh` (REST only; `gh workflow run` does not work in Claude Code cloud sessions).
 Maestro flows: `maestro/flows/NN-*.yaml`, runner `maestro/run.sh`, Android harness `maestro/android-e2e.sh`.

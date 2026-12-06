@@ -1,0 +1,74 @@
+name: Quality (typecheck, lint, tests)
+run-name: Quality @ ${{ inputs.source_ref || 'main' }}
+
+# The private repository ran these checks itself until its Actions quota ran out (2026-10-14). Public
+# repositories do not spend minutes, so they run here, against a read-only checkout of the private source.
+#
+# Triggers: every 6 hours on main, and manually for any branch or commit. NEVER pull_request /
+# pull_request_target: a fork must not run code next to the read token.
+#
+# This repository is public, so its logs are too: every command goes through tools/quiet-run.sh (counts and
+# failing names only), nothing is uploaded, and SOURCE_REPO_TOKEN is used by the checkout step alone
+# (persist-credentials: false), so no step that runs project code can see it.
+on:
+  schedule:
+    - cron: '23 */6 * * *'
+  workflow_dispatch:
+    inputs:
+      source_ref:
+        description: Branch, tag or full SHA of the private lucasouzadev/monologue repository
+        type: string
+        required: true
+        default: main
+      verbose:
+        description: Print full output. The log is PUBLIC and may quote source code.
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: quality-${{ inputs.source_ref || 'main' }}
+  cancel-in-progress: true
+
+jobs:
+  quality:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      VERBOSE: ${{ inputs.verbose && '1' || '0' }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - name: Check the ref
+        env:
+          REF: ${{ inputs.source_ref || 'main' }}
+        run: '[[ "$REF" =~ ^[A-Za-z0-9._/-]+$ ]] || { echo "::error::Invalid ref"; exit 1; }'
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          repository: lucasouzadev/monologue
+          ref: ${{ inputs.source_ref || 'main' }}
+          token: ${{ secrets.SOURCE_REPO_TOKEN }}
+          persist-credentials: false
+          path: src
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: '22'
+      - name: Install
+        working-directory: src
+        run: |
+          corepack enable
+          ../tools/quiet-run.sh "pnpm install" pnpm install --frozen-lockfile
+      - name: Typecheck
+        working-directory: src
+        run: ../tools/quiet-run.sh "typecheck" pnpm typecheck
+      - name: Lint
+        if: ${{ !cancelled() }}
+        working-directory: src
+        run: ../tools/quiet-run.sh "lint" pnpm lint
+      - name: Tests
+        if: ${{ !cancelled() }}
+        working-directory: src
+        run: ../tools/quiet-run.sh "tests" pnpm test
