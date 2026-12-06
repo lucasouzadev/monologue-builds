@@ -11,6 +11,7 @@ Everything is `workflow_dispatch` (manual); nothing runs on push/PR/schedule.
 | `e2e-android.yml` | Installs the APK of a `build.yml` run, warms the OTA, runs Maestro flows on an emulator (light + dark pass) | No (no compile) |
 | `e2e-ios.yml` | Compiles (cached) an iOS **simulator** build and runs the Maestro flows | **Yes** (native build) |
 | `android-smoke.yml` | Tiny launch-and-create smoke test of the APK | No |
+| `lab-simulator.yml` | Simulator build with the component lab on; opens one synthetic lab fixture and takes still screens (light, dark), no Maestro. The screens are uploaded unencrypted for 1 day (owner exception, see AGENTS.md); crash reports stay encrypted | **Yes** (simulator build, per run) |
 
 Helper: `tools/ci.sh` (REST only; `gh workflow run` does not work in Claude Code cloud sessions).
 Maestro flows: `maestro/flows/NN-*.yaml`, runner `maestro/run.sh`, Android harness `maestro/android-e2e.sh`.
