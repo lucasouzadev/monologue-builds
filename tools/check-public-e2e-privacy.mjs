@@ -39,7 +39,7 @@ assert(buildSrc.includes('::add-mask::') && buildSrc.includes('apk-link.txt.enc'
 console.log('PASS: APK link is masked and only stored in the encrypted artifact');
 
 // The one plaintext exception (owner decision 2026-12-06): still screens of the lab's SYNTHETIC fixtures, from lab-simulator.yml only.
-// It stays narrow: manual trigger, a fixed fixture list, one plaintext path, one day of retention, crash reports encrypted.
+// It stays narrow: manual trigger, a fixed fixture list, one plaintext path, one day of retention, no crash report upload.
 const lab = readFileSync(new URL('../.github/workflows/lab-simulator.yml', import.meta.url), 'utf8');
 assert(!/^\s{0,2}(push|pull_request|pull_request_target|schedule):/m.test(lab.split('\njobs:')[0]),
   'lab-simulator.yml must be workflow_dispatch only');
@@ -54,7 +54,10 @@ const labPaths = [...lab.matchAll(/^\s+path:\s*(.+)$/gm)].map((m) => m[1].trim()
 assert.deepEqual(labPaths, ['${{ runner.temp }}/lab-screens/lab-*.png'],
   'lab-simulator.yml may publish plaintext only the lab-*.png screens');
 assert(lab.includes('retention-days: 1\n'), 'lab-simulator.yml: plaintext lab screens must keep a 1 day retention');
-assert(lab.includes('visual-evidence.tgz.enc') && lab.includes('encrypt-visual-evidence.mjs'),
-  'lab-simulator.yml: crash reports must stay encrypted');
 assert(!/lab-screens[^\n]*(\.log|\.ips|\.crash|logcat|syslog)/i.test(lab), 'lab-simulator.yml: no logs next to the plaintext screens');
 console.log('PASS: lab-simulator.yml publishes only synthetic lab screens in plaintext (manual, fixed fixtures, 1 day)');
+
+for (const name of ['lab-simulator.yml', 'bottom-dock-simulator.yml']) {
+  const workflow = readFileSync(new URL(name, wfDir), 'utf8');
+  assert(!/M2_QA_EVIDENCE_PASSPHRASE|encrypt-visual-evidence/.test(workflow), `${name} must run without the QA key`);
+}

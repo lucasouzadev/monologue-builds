@@ -60,7 +60,7 @@ jobs:
           test -f apps/mobile/scripts/compare-bottom-dock.mjs
           mkdir -p "$RUNNER_TEMP/bda-evidence" "$RUNNER_TEMP/bda-sim"
           if ! pnpm install --frozen-lockfile > "$RUNNER_TEMP/bda-evidence/install.log" 2>&1; then
-            echo 'Dependency installation failed. See encrypted evidence.'
+            echo 'Dependency installation failed.'
             exit 1
           fi
       - uses: expo/expo-github-action@c7b66a9c327a43a8fa7c0158e7f30d6040d2481e
@@ -79,7 +79,7 @@ jobs:
         run: |
           if ! eas build --local --platform ios --profile github-simulator-lab --non-interactive \
             --output "$RUNNER_TEMP/bda-sim/Monologue.tar.gz" > "$RUNNER_TEMP/bda-evidence/compile.log" 2>&1; then
-            echo 'Simulator compilation failed. See encrypted evidence.'
+            echo 'Simulator compilation failed.'
             exit 1
           fi
           rm "$RUNNER_TEMP/bda-evidence/compile.log"
@@ -102,7 +102,7 @@ jobs:
             -destination "platform=iOS Simulator,id=$BDA_UDID" -parallel-testing-enabled NO \
             -derivedDataPath "$RUNNER_TEMP/bda-derived" -resultBundlePath "$RUNNER_TEMP/bda-evidence/ev01.xcresult" \
             > "$RUNNER_TEMP/bda-evidence/xcuitest.log" 2>&1; then
-            echo 'Interactive test failed. See encrypted evidence.'
+            echo 'Interactive test failed.'
             exit 1
           fi
       - name: Collect only synthetic Bottom Dock traces
@@ -130,21 +130,4 @@ jobs:
           name: monologue-bottom-dock-metrics-${{ github.run_id }}
           path: ${{ runner.temp }}/ev01-metrics.json
           if-no-files-found: error
-          retention-days: 3
-      - name: Encrypt evidence
-        if: always()
-        env:
-          ARTIFACT_PASSPHRASE: ${{ secrets.M2_QA_EVIDENCE_PASSPHRASE }}
-        run: |
-          if [ "${#ARTIFACT_PASSPHRASE}" -ge 24 ] && [ -d "$RUNNER_TEMP/bda-evidence" ]; then
-            tar -czf "$RUNNER_TEMP/visual-evidence.tgz" -C "$RUNNER_TEMP/bda-evidence" .
-            node builds/tools/encrypt-visual-evidence.mjs "$RUNNER_TEMP/visual-evidence.tgz" "$RUNNER_TEMP/visual-evidence.tgz.enc"
-          fi
-      - name: Upload encrypted evidence
-        if: always()
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
-        with:
-          name: monologue-bottom-dock-${{ github.run_id }}
-          path: ${{ runner.temp }}/visual-evidence.tgz.enc
-          if-no-files-found: ignore
           retention-days: 3
