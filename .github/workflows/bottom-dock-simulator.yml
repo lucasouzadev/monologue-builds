@@ -1,0 +1,144 @@
+name: Bottom Dock G1 (interactive iOS simulator)
+run-name: Bottom Dock G1 @ ${{ inputs.source_sha }}
+
+on:
+  workflow_dispatch:
+    inputs:
+      authorize_simulator:
+        description: Authorize this unsigned iOS simulator run
+        type: boolean
+        required: true
+        default: false
+      source_sha:
+        description: Full commit SHA containing the instrumented bottom-dock fixture
+        type: string
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  compare:
+    if: github.ref == 'refs/heads/main' && inputs.authorize_simulator
+    runs-on: macos-26
+    timeout-minutes: 90
+    env:
+      CI: '1'
+      EXPO_NO_TELEMETRY: '1'
+      DEVELOPER_DIR: ${{ vars.IOS_DEVELOPER_DIR || '/Applications/Xcode_26.6.app/Contents/Developer' }}
+    steps:
+      - name: Validate exact source revision
+        env:
+          SOURCE_SHA: ${{ inputs.source_sha }}
+          ARTIFACT_PASSPHRASE: ${{ secrets.M2_QA_EVIDENCE_PASSPHRASE }}
+        run: |
+          [[ "$SOURCE_SHA" =~ ^[0-9a-f]{40}$ ]] || { echo 'A full source SHA is required.'; exit 1; }
+          node -e 'if ((process.env.ARTIFACT_PASSPHRASE || "").length < 24) process.exit(2)'
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+          path: builds
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          repository: lucasouzadev/monologue
+          ref: ${{ inputs.source_sha }}
+          token: ${{ secrets.SOURCE_REPO_TOKEN }}
+          persist-credentials: false
+          path: src
+      - uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1
+        with:
+          package_json_file: src/package.json
+      - uses: actions/setup-node@49933ea528caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: src/pnpm-lock.yaml
+      - name: Check source contract and install locked dependencies
+        env:
+          SOURCE_SHA: ${{ inputs.source_sha }}
+        working-directory: src
+        run: |
+          test "$(git rev-parse HEAD)" = "$SOURCE_SHA"
+          test -f apps/mobile/scripts/compare-bottom-dock.mjs
+          mkdir -p "$RUNNER_TEMP/bda-evidence" "$RUNNER_TEMP/bda-sim"
+          if ! pnpm install --frozen-lockfile > "$RUNNER_TEMP/bda-evidence/install.log" 2>&1; then
+            echo 'Dependency installation failed. See encrypted evidence.'
+            exit 1
+          fi
+      - uses: expo/expo-github-action@c7b66a9c327a43a8fa7c30d6040d2481e
+        with:
+          eas-version: 24.8.0
+          packager: npm
+          token: ${{ secrets.EXPO_TOKEN }}
+      - name: Compile unsigned simulator lab
+        working-directory: src/apps/mobile
+        env:
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+          EXPO_PUBLIC_COMPASSO_LAB: '1'
+          EXPO_PUBLIC_COMPASSO_LAB_START: bottom-dock
+          MONOLOGUE_IOS_SHARE_EXTENSION: 'off'
+          MONOLOGUE_IOS_WIDGET_EXTENSION: 'off'
+        run: |
+          if ! eas build --local --platform ios --profile github-simulator-lab --non-interactive \
+            --output "$RUNNER_TEMP/bda-sim/Monologue.tar.gz" > "$RUNNER_TEMP/bda-evidence/compile.log" 2>&1; then
+            echo 'Simulator compilation failed. See encrypted evidence.'
+            exit 1
+          fi
+          rm "$RUNNER_TEMP/bda-evidence/compile.log"
+      - name: Boot simulator and install lab
+        run: |
+          tar -xzf "$RUNNER_TEMP/bda-sim/Monologue.tar.gz" -C "$RUNNER_TEMP/bda-sim"
+          APP=$(find "$RUNNER_TEMP/bda-sim" -maxdepth 2 -name '*.app' -print -quit)
+          test -n "$APP"
+          xcrun simctl list devices available -j > "$RUNNER_TEMP/bda-evidence/simulators.json"
+          UDID=$(python3 -c 'import json,sys; d=json.load(open(sys.argv[1]))["devices"]; print([x["udid"] for k,v in d.items() if "iOS" in k for x in v if "iPhone" in x["name"] and x["isAvailable"]][-1])' "$RUNNER_TEMP/bda-evidence/simulators.json")
+          defaults write com.apple.iphonesimulator ConnectHardwareKeyboard -bool NO
+          xcrun simctl boot "$UDID"
+          xcrun simctl bootstatus "$UDID" -b
+          xcrun simctl install "$UDID" "$APP"
+          echo "BDA_UDID=$UDID" >> "$GITHUB_ENV"
+      - name: Drive EV-01 with XCUITest
+        run: |
+          ruby builds/tools/bottom-dock/make-project.rb "$RUNNER_TEMP/bda-qa"
+          if ! xcodebuild test -project "$RUNNER_TEMP/bda-qa/BottomDockQA.xcodeproj" -scheme BottomDockQA \
+            -destination "platform=iOS Simulator,id=$BDA_UDID" -parallel-testing-enabled NO \
+            -derivedDataPath "$RUNNER_TEMP/bda-derived" -resultBundlePath "$RUNNER_TEMP/bda-evidence/ev01.xcresult" \
+            > "$RUNNER_TEMP/bda-evidence/xcuitest.log" 2>&1; then
+            echo 'Interactive test failed. See encrypted evidence.'
+            exit 1
+          fi
+      - name: Collect only synthetic Bottom Dock traces
+        if: always() && env.BDA_UDID != ''
+        run: |
+          CONTAINER=$(xcrun simctl get_app_container "$BDA_UDID" app.monologue.mobile data)
+          CACHE="$CONTAINER/Library/Caches"
+          for MODE in baseline candidate; do
+            FILE=$(find "$CACHE" -type f -name "bottom-dock-$MODE.log" -print -quit)
+            if [ -n "$FILE" ] && [ -s "$FILE" ]; then
+              cp "$FILE" "$RUNNER_TEMP/bda-evidence/"
+            fi
+          done
+      - name: Compare both captures
+        run: |
+          cd "$RUNNER_TEMP/bda-evidence"
+          node "$GITHUB_WORKSPACE/src/apps/mobile/scripts/compare-bottom-dock.mjs" \
+            bottom-dock-baseline.log bottom-dock-candidate.log > ev01.json 2> compare.log
+          node -e 'const r=require("./ev01.json"); if (![r.baseline,r.candidate].every(x=>x.anchoredStart && x.opened)) process.exit(1)'
+          echo 'EV-01 pair collected. Review encrypted metrics for the G1 decision.'
+      - name: Encrypt evidence
+        if: always()
+        env:
+          ARTIFACT_PASSPHRASE: ${{ secrets.M2_QA_EVIDENCE_PASSPHRASE }}
+        run: |
+          if [ -d "$RUNNER_TEMP/bda-evidence" ]; then
+            tar -czf "$RUNNER_TEMP/visual-evidence.tgz" -C "$RUNNER_TEMP/bda-evidence" .
+            node builds/tools/encrypt-visual-evidence.mjs "$RUNNER_TEMP/visual-evidence.tgz" "$RUNNER_TEMP/visual-evidence.tgz.enc"
+          fi
+      - name: Upload encrypted evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: monologue-bottom-dock-${{ github.run_id }}
+          path: ${{ runner.temp }}/visual-evidence.tgz.enc
+          if-no-files-found: ignore
+          retention-days: 3
