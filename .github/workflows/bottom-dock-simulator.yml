@@ -95,12 +95,12 @@ jobs:
           xcrun simctl bootstatus "$UDID" -b
           xcrun simctl install "$UDID" "$APP"
           echo "BDA_UDID=$UDID" >> "$GITHUB_ENV"
-      - name: Drive EV-01 with XCUITest
+      - name: Drive G1 scenarios with XCUITest
         run: |
           ruby builds/tools/bottom-dock/make-project.rb "$RUNNER_TEMP/bda-qa"
           if ! xcodebuild test -project "$RUNNER_TEMP/bda-qa/BottomDockQA.xcodeproj" -scheme BottomDockQA \
             -destination "platform=iOS Simulator,id=$BDA_UDID" -parallel-testing-enabled NO \
-            -derivedDataPath "$RUNNER_TEMP/bda-derived" -resultBundlePath "$RUNNER_TEMP/bda-evidence/ev01.xcresult" \
+            -derivedDataPath "$RUNNER_TEMP/bda-derived" -resultBundlePath "$RUNNER_TEMP/bda-evidence/g1.xcresult" \
             > "$RUNNER_TEMP/bda-evidence/xcuitest.log" 2>&1; then
             echo 'Interactive test failed.'
             exit 1
@@ -111,12 +111,15 @@ jobs:
           CONTAINER=$(xcrun simctl get_app_container "$BDA_UDID" app.monologue.mobile data)
           CACHE="$CONTAINER/Library/Caches"
           for MODE in baseline candidate; do
-            FILE=$(find "$CACHE" -type f -name "bottom-dock-$MODE.log" -print -quit)
-            if [ -n "$FILE" ] && [ -s "$FILE" ]; then
-              cp "$FILE" "$RUNNER_TEMP/bda-evidence/"
-            fi
+            for SUFFIX in "" -2 -3 -4; do
+              FILE=$(find "$CACHE" -type f -name "bottom-dock-$MODE$SUFFIX.log" -print -quit)
+              if [ -n "$FILE" ] && [ -s "$FILE" ]; then
+                cp "$FILE" "$RUNNER_TEMP/bda-evidence/"
+              fi
+            done
           done
-      - name: Compare both captures
+      - name: Compare EV-01 captures
+        if: always() && env.BDA_UDID != ''
         run: |
           cd "$RUNNER_TEMP/bda-evidence"
           node "$GITHUB_WORKSPACE/src/apps/mobile/scripts/compare-bottom-dock.mjs" \
@@ -124,10 +127,18 @@ jobs:
           node -e 'const r=require("./ev01.json"); if (![r.baseline,r.candidate].every(x=>x.anchoredStart && x.opened)) process.exit(1)'
           node "$GITHUB_WORKSPACE/builds/tools/bottom-dock/public-metrics.mjs" ev01.json "$RUNNER_TEMP/ev01-metrics.json"
           echo 'EV-01 pair collected. Review the synthetic metrics for the G1 decision.'
+      - name: Compare remaining scenarios
+        run: |
+          node builds/tools/bottom-dock/scenario-metrics.mjs src/apps/mobile/scripts/compare-bottom-dock.mjs \
+            "$RUNNER_TEMP/bda-evidence" > "$RUNNER_TEMP/bda-evidence/g1-metrics.json"
+          mv "$RUNNER_TEMP/bda-evidence/g1-metrics.json" "$RUNNER_TEMP/g1-metrics.json"
       - name: Upload synthetic metrics
+        if: always() && env.BDA_UDID != ''
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: monologue-bottom-dock-metrics-${{ github.run_id }}
-          path: ${{ runner.temp }}/ev01-metrics.json
+          path: |
+            ${{ runner.temp }}/ev01-metrics.json
+            ${{ runner.temp }}/g1-metrics.json
           if-no-files-found: error
           retention-days: 3
