@@ -5,7 +5,7 @@ run-name: Lab simulator @ ${{ inputs.source_ref }} · ${{ inputs.fixture }}
 # lab fixture (no deep link, no tap, no Maestro) and takes still screenshots in light and dark.
 # Nothing here is signed, installable on a device, or published as an OTA.
 # OWNER EXCEPTION (2026-12-06, see AGENTS.md): the still screens of the lab's SYNTHETIC fixtures (a fixed list below) are uploaded
-# unencrypted for 1 day so an agent can read them. Nothing else is: crash reports, if any, stay encrypted, and the fixture list is a
+# unencrypted for 1 day so an agent can read them. The fixture list is a
 # `choice` on purpose. tools/check-public-e2e-privacy.mjs enforces all of this.
 on:
   workflow_dispatch:
@@ -80,10 +80,6 @@ jobs:
           node-version: 22
           cache: pnpm
           cache-dependency-path: src/pnpm-lock.yaml
-      - name: Require private QA evidence encryption before building
-        env:
-          ARTIFACT_PASSPHRASE: ${{ secrets.M2_QA_EVIDENCE_PASSPHRASE }}
-        run: node -e "if ((process.env.ARTIFACT_PASSPHRASE || '').length < 24) { console.error('A strong private QA evidence secret is required.'); process.exit(2); }"
       - uses: expo/expo-github-action@c7b66a9c327a43a8fa7c0158e7f30d6040d2481e # v8
         with:
           eas-version: 24.8.0
@@ -131,24 +127,6 @@ jobs:
           done
           echo "LAB captured $n screens for $FIXTURE"
           test "$n" -ge 2 || { echo 'LAB FAIL: fewer than two screens'; exit 1; }
-      - name: Collect crash reports (kept for the encrypted artifact only)
-        if: always()
-        run: |
-          mkdir -p "$RUNNER_TEMP/lab-crash"
-          for f in "$HOME"/Library/Logs/DiagnosticReports/*.ips "$HOME"/Library/Logs/DiagnosticReports/*.crash; do
-            [ -f "$f" ] && cp "$f" "$RUNNER_TEMP/lab-crash/crash-$(basename "$f").log" || true
-          done
-          echo "LAB crash reports: $(find "$RUNNER_TEMP/lab-crash" -type f | wc -l | tr -d ' ')"
-      - name: Encrypt the crash reports, if any
-        if: always()
-        env:
-          ARTIFACT_PASSPHRASE: ${{ secrets.M2_QA_EVIDENCE_PASSPHRASE }}
-        run: |
-          set -euo pipefail
-          if [ -n "$(find "$RUNNER_TEMP/lab-crash" -type f 2>/dev/null | head -1)" ]; then
-            tar -czf "$RUNNER_TEMP/visual-evidence.tgz" -C "$RUNNER_TEMP/lab-crash" .
-            node builds/tools/encrypt-visual-evidence.mjs "$RUNNER_TEMP/visual-evidence.tgz" "$GITHUB_WORKSPACE/visual-evidence.tgz.enc"
-          fi
       - name: Publish the lab screens (synthetic fixture only, 1 day)
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
@@ -157,11 +135,3 @@ jobs:
           path: ${{ runner.temp }}/lab-screens/lab-*.png
           if-no-files-found: ignore
           retention-days: 1
-      - name: Publish encrypted crash reports, if any
-        if: always()
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
-        with:
-          name: monologue-lab-crash-encrypted-${{ github.run_id }}
-          path: visual-evidence.tgz.enc
-          if-no-files-found: ignore
-          retention-days: 3
