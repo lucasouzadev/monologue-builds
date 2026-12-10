@@ -1,0 +1,95 @@
+name: TestFlight from signed IPA artifact
+run-name: TestFlight from build ${{ inputs.build_run_id }} attempt ${{ inputs.build_attempt }}
+
+on:
+  workflow_dispatch:
+    inputs:
+      authorize_testflight:
+        description: Authorize this existing IPA upload to TestFlight
+        type: boolean
+        required: true
+        default: false
+      build_run_id:
+        description: Run ID of the signed Monologue build
+        type: string
+        required: true
+      build_attempt:
+        description: Attempt that produced the iOS artifact
+        type: string
+        required: true
+        default: '1'
+
+permissions:
+  actions: read
+  contents: read
+
+concurrency:
+  group: testflight-existing-${{ inputs.build_run_id }}-${{ inputs.build_attempt }}
+  cancel-in-progress: false
+
+jobs:
+  upload:
+    if: github.ref == 'refs/heads/main' && inputs.authorize_testflight
+    runs-on: macos-26
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - name: Verify the build and select its signed iOS artifact
+        id: artifact
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BUILD_RUN: ${{ inputs.build_run_id }}
+          BUILD_ATTEMPT: ${{ inputs.build_attempt }}
+        run: |
+          [[ "$BUILD_RUN" =~ ^[1-9][0-9]*$ && "$BUILD_ATTEMPT" =~ ^[1-9][0-9]*$ ]]
+          WORKFLOW_ID=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/build.yml" --jq .id)
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$BUILD_RUN/attempts/$BUILD_ATTEMPT" |
+            jq -e --argjson workflow "$WORKFLOW_ID" '.workflow_id == $workflow and .conclusion == "success"' >/dev/null
+          echo "name=monologue-ios-$BUILD_RUN-$BUILD_ATTEMPT" >> "$GITHUB_OUTPUT"
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          github-token: ${{ github.token }}
+          run-id: ${{ inputs.build_run_id }}
+          name: ${{ steps.artifact.outputs.name }}
+          path: ${{ runner.temp }}/testflight-existing
+      - name: Open and validate the signed IPA
+        env:
+          ARTIFACT_PASSPHRASE: ${{ secrets.ARTIFACT_PASSPHRASE }}
+        run: |
+          cd "$RUNNER_TEMP/testflight-existing"
+          node "$GITHUB_WORKSPACE/tools/decrypt-artifact.mjs" Monologue.ipa.enc Monologue.ipa
+          unzip -q Monologue.ipa 'Payload/*' -d inspection
+          APP=$(find inspection/Payload -mindepth 1 -maxdepth 1 -name '*.app' -print -quit)
+          test -n "$APP"
+          test "$(/usr/libexec/PlistBuddy -c 'Print CFBundleIdentifier' "$APP/Info.plist")" = app.monologue.mobile
+          codesign --verify --deep "$APP"
+          echo "Build $(/usr/libexec/PlistBuddy -c 'Print CFBundleVersion' "$APP/Info.plist")"
+      - name: Send the existing IPA to TestFlight
+        env:
+          ASC_KEY_ID: ${{ vars.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ vars.ASC_ISSUER_ID }}
+          ASC_API_KEY_BASE64: ${{ secrets.ASC_API_KEY_BASE64 }}
+          FASTLANE_SKIP_UPDATE_CHECK: '1'
+          FASTLANE_OPT_OUT_USAGE: '1'
+        run: |
+          cd "$RUNNER_TEMP/testflight-existing"
+          umask 077
+          trap 'rm -f app-store-api.json' EXIT
+          node --input-type=module <<'JS'
+          import { writeFileSync } from 'node:fs';
+          const { ASC_KEY_ID, ASC_ISSUER_ID, ASC_API_KEY_BASE64 } = process.env;
+          const key = Buffer.from(ASC_API_KEY_BASE64 ?? '', 'base64').toString('utf8');
+          if (!/^[A-Z0-9]+$/.test(ASC_KEY_ID ?? '') ||
+              !/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(ASC_ISSUER_ID ?? '') ||
+              !key.includes('-----BEGIN PRIVATE KEY-----')) throw new Error('Invalid App Store Connect credentials');
+          writeFileSync('app-store-api.json', JSON.stringify({
+            key_id: ASC_KEY_ID, issuer_id: ASC_ISSUER_ID, key, in_house: false,
+          }), { mode: 0o600, flag: 'wx' });
+          JS
+          fastlane pilot upload --api_key_path app-store-api.json --app_identifier app.monologue.mobile \
+            --ipa Monologue.ipa --skip_waiting_for_build_processing true --skip_submission true
+      - name: Clean up the decrypted copy
+        if: always()
+        run: rm -rf "$RUNNER_TEMP/testflight-existing"
