@@ -21,10 +21,14 @@ final class BottomDockUITests: XCTestCase {
     }
 
     private func recordScenarios(in app: XCUIApplication, mode: String) {
+        print("BDA_PHASE \(mode) EV-01")
         recordKeyboardOpening(in: app, mode: mode)
+        print("BDA_PHASE \(mode) EV-02")
         recordTags(in: app)
         collapse(in: app)
+        print("BDA_PHASE \(mode) EV-04")
         recordKeyboardCycles(in: app)
+        print("BDA_PHASE \(mode) EV-09")
         recordTabSwitches(in: app)
     }
 
