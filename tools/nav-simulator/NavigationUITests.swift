@@ -54,12 +54,14 @@ final class NavigationUITests: XCTestCase {
 
     private func openDrawer() {
         tap(app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Abrir menu lateral")).firstMatch)
-        XCTAssertTrue(hittable(element("compasso-drawer-close-surface")))
+        XCTAssertTrue(element("compasso-drawer-close-surface").waitForExistence(timeout: 15))
     }
 
     private func closeDrawer() {
-        tap(element("compasso-drawer-close-surface"))
-        XCTAssertTrue(gone(element("compasso-drawer-close-surface")))
+        XCTAssertTrue(element("compasso-drawer-close-surface").waitForExistence(timeout: 15))
+        // The pushed stage extends off-screen; use the visible strip rather than its inaccessible center.
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.94, dy: 0.50)).tap()
+        XCTAssertTrue(absent(element("compasso-drawer-close-surface")))
     }
 
     private func openSearch() {
@@ -109,11 +111,11 @@ final class NavigationUITests: XCTestCase {
                 let left = app.coordinate(withNormalizedOffset: CGVector(dx: 0.014, dy: 0.55))
                 let right = app.coordinate(withNormalizedOffset: CGVector(dx: 0.82, dy: 0.55))
                 left.press(forDuration: 0.08, thenDragTo: right)
-                XCTAssertTrue(hittable(element("compasso-drawer-close-surface")))
+                XCTAssertTrue(element("compasso-drawer-close-surface").waitForExistence(timeout: 15))
                 let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.94, dy: 0.55))
                 let end = app.coordinate(withNormalizedOffset: CGVector(dx: 0.18, dy: 0.55))
                 start.press(forDuration: 0.08, thenDragTo: end)
-                XCTAssertTrue(gone(element("compasso-drawer-close-surface")))
+                XCTAssertTrue(absent(element("compasso-drawer-close-surface")))
                 XCTAssertTrue(hittable(element("compasso-tab-\(name)")))
             }
         }
@@ -129,7 +131,7 @@ final class NavigationUITests: XCTestCase {
         XCTAssertFalse(labelContaining("QA fixada sintética").isHittable)
         favorite.tap()
         XCTAssertTrue(absent(app.navigationBars["Favoritos"]))
-        XCTAssertTrue(gone(element("compasso-drawer-close-surface")))
+        XCTAssertTrue(absent(element("compasso-drawer-close-surface")))
         XCTAssertTrue(labelContaining("QA favorito sintético").waitForExistence(timeout: 15))
         openDrawer()
         tap(button("Fixadas"))
