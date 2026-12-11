@@ -25,7 +25,7 @@ on:
         type: choice
         required: true
         default: tab-bar-states
-        options: [tab-bar-states, tab-bar, format-bar, tag-field, probe-selftest, diary]
+        options: [tab-bar-states, tab-bar, format-bar, tag-field, probe-selftest, diary, diary-letters, diary-tags, diary-pages, diary-drawer, diary-calendar]
       native_baseline:
         description: Native baseline label embedded in the build
         type: choice
@@ -109,13 +109,16 @@ jobs:
       - name: Open the fixture and take the screens (light, dark)
         run: |
           mkdir -p "$RUNNER_TEMP/lab-screens"
+          # A simctl call that hangs must not hold the run: each one gets a limit and a content-free note (name and exit code only).
+          limit() { local t="$1"; shift; perl -e 'alarm shift; exec @ARGV' "$t" "$@"; local rc=$?; [ "$rc" -eq 0 ] || echo "LAB note: '$2 $3' exit $rc"; return 0; }
           for APPEARANCE in light dark; do
-            xcrun simctl ui "$SIM_UDID" appearance "$APPEARANCE"
-            xcrun simctl terminate "$SIM_UDID" app.monologue.mobile 2>/dev/null || true
-            xcrun simctl launch "$SIM_UDID" app.monologue.mobile
+            limit 60 xcrun simctl ui "$SIM_UDID" appearance "$APPEARANCE"
+            limit 30 xcrun simctl terminate "$SIM_UDID" app.monologue.mobile
+            limit 60 xcrun simctl launch "$SIM_UDID" app.monologue.mobile
             # Cold start, the root's redirect to /lab, and the fixture's own entry motion.
             sleep 14
-            xcrun simctl io "$SIM_UDID" screenshot "$RUNNER_TEMP/lab-screens/lab-$FIXTURE-$APPEARANCE.png"
+            echo "LAB app running ($APPEARANCE): $(limit 30 xcrun simctl spawn "$SIM_UDID" launchctl list | grep -c app.monologue.mobile)"
+            limit 60 xcrun simctl io "$SIM_UDID" screenshot "$RUNNER_TEMP/lab-screens/lab-$FIXTURE-$APPEARANCE.png"
           done
       - name: Result, content-free (names and sizes, nothing from the screen)
         run: |
