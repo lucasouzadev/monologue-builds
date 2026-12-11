@@ -25,7 +25,7 @@ on:
         type: choice
         required: true
         default: tab-bar-states
-        options: [tab-bar-states, tab-bar, format-bar, tag-field, probe-selftest, diary]
+        options: [tab-bar-states, tab-bar, format-bar, tag-field, probe-selftest, diary, diary-letters, diary-tags, diary-pages, diary-drawer, diary-calendar]
       native_baseline:
         description: Native baseline label embedded in the build
         type: choice

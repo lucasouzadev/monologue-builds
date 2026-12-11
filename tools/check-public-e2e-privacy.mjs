@@ -45,10 +45,10 @@ assert(!/^\s{0,2}(push|pull_request|pull_request_target|schedule):/m.test(lab.sp
   'lab-simulator.yml must be workflow_dispatch only');
 assert(/fixture:\s*\n[^\n]*\n\s+type: choice\n/.test(lab),
   'lab-simulator.yml: the fixture must be a fixed choice, never free text');
-// The list is the exception: widening it (owner 2026-12-06: the synthetic fixtures, plus `diary`, a clean install) needs the owner.
+// The list is the exception: widening it (owner 2026-12-06: the synthetic fixtures, plus `diary`, a clean install; owner 2026-12-11: plus the five `diary-*` starts of that same clean install: no data, one tab, the drawer or the calendar) needs the owner.
 const labOptions = (lab.match(/fixture:[\s\S]*?options: \[([^\]]*)\]/) || [])[1];
 assert(labOptions, 'lab-simulator.yml: the fixture options must be a fixed list');
-assert.deepEqual(labOptions.split(',').map((v) => v.trim()), ['tab-bar-states', 'tab-bar', 'format-bar', 'tag-field', 'probe-selftest', 'diary'],
+assert.deepEqual(labOptions.split(',').map((v) => v.trim()), ['tab-bar-states', 'tab-bar', 'format-bar', 'tag-field', 'probe-selftest', 'diary', 'diary-letters', 'diary-tags', 'diary-pages', 'diary-drawer', 'diary-calendar'],
   'lab-simulator.yml: the fixed fixture list changed, which widens what is published unencrypted');
 const labPaths = [...lab.matchAll(/^\s+path:\s*(.+)$/gm)].map((m) => m[1].trim()).filter((v) => /\.(?:png|jpe?g|mp4|log|xml|txt)$|\*/i.test(v));
 assert.deepEqual(labPaths, ['${{ runner.temp }}/lab-screens/lab-*.png'],
