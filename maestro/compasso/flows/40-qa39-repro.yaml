@@ -104,7 +104,7 @@ appId: app.monologue.mobile
     id: "compasso-tab-pages"
 - extendedWaitUntil:
     visible:
-      id: "compasso-pages-shell"
+      id: "compasso-pages-pager"
     timeout: 8000
 - waitForAnimationToEnd
 - takeScreenshot: 40-02a-pages
