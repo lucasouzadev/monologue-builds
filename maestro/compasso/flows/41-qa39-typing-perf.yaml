@@ -41,5 +41,7 @@ appId: app.monologue.mobile
     commands:
       - evalScript: ${output.t0 = Date.now()}
       - inputText: "abcdefghij klmnopqrst uvwxyzabcd efghijklmn opqrstuvwx yzabcdefgh ijklmnopqr stuvwxyzab"
-      - evalScript: ${console.log('TYPE_MS ' + (Date.now() - output.t0))}
+      - evalScript: ${output.ms = Date.now() - output.t0}
+      # The number lives in the screenshot's NAME (Maestro's console.log does not reach the log this workflow keeps).
+      - takeScreenshot: ${'41-type-ms-' + output.ms}
 - takeScreenshot: 41-typed
