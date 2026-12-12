@@ -132,13 +132,12 @@ appId: app.monologue.mobile
 - takeScreenshot: 40-07c-letters-scrolled
 # (7) The header's "…" morph: do the buttons pass under the large title?
 - tapOn:
-    text: "Mais opções de Cartas"
-    optional: true
+    point: "78%,9%"
 - takeScreenshot: 40-07d-letters-menu-0s
 - waitForAnimationToEnd
 - takeScreenshot: 40-07e-letters-menu
 - tapOn:
-    point: "50%,85%"
+    point: "50%,45%"
     optional: true
 - waitForAnimationToEnd
 # (8) Tags header (the entries carry @ideias), then a chip tap.
