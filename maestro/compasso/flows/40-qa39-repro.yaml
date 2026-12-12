@@ -38,7 +38,8 @@ appId: app.monologue.mobile
 - tapOn:
     point: "50%,20%"
 - waitForAnimationToEnd
-- hideKeyboard
+# Maestro's hideKeyboard fails on this field: saving the draft closes the keyboard (the app's own path).
+- tapOn: "(Guardar|Keep)"
 - waitForAnimationToEnd
 # (1) Today: content under the compose and the tab bar.
 - scrollUntilVisible:
@@ -94,7 +95,10 @@ appId: app.monologue.mobile
 - tapOn:
     point: "50%,20%"
     optional: true
-- hideKeyboard
+- tapOn:
+    text: "(Guardar|Keep)"
+    optional: true
+- waitForAnimationToEnd
 # (1/2) Pages: dock gradient over "Abrir"; then the open page's dock.
 - tapOn:
     id: "compasso-tab-pages"
