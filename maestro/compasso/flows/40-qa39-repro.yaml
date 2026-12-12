@@ -13,6 +13,17 @@ appId: app.monologue.mobile
     visible:
       id: "compasso-tab-today"
     timeout: 60000
+# One entry with a real tag (the "Criar tag" row of the @ mention panel), so Tags has a chip row and entries to scroll.
+- tapOn:
+    text: "Expandir compositor"
+    optional: true
+- tapOn: "Texto da entrada"
+- inputText: "QA marcador @ideias"
+- tapOn:
+    text: "(Criar|Adicionar) tag ideias"
+    optional: true
+- tapOn: "(Guardar|Keep)"
+- waitForAnimationToEnd
 # Six long entries so the timeline runs under the dock.
 - repeat:
     times: 6
