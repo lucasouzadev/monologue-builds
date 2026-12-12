@@ -1,0 +1,45 @@
+# QA build 39, cause 4 (owner, 2026-12-12): typing cost with every tab mounted. XCUITest waits for the app to go idle
+# between keys, so a render of the whole screen per key shows up as time. Prints TYPE_MS lines (numbers only) to the
+# encrypted log; the same text, the same steps, before and after a change.
+appId: app.monologue.mobile
+---
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible:
+      id: "compasso-tab-today"
+    timeout: 60000
+- repeat:
+    times: 4
+    commands:
+      - tapOn:
+          text: "Expandir compositor"
+          optional: true
+      - tapOn: "Texto da entrada"
+      - inputText: "QA sintetico: entrada para encher a linha do tempo com algumas linhas de texto"
+      - tapOn: "Guardar"
+      - waitForAnimationToEnd
+# Mount every tab once (they stay mounted), then come back to Today.
+- tapOn:
+    id: "compasso-tab-pages"
+- waitForAnimationToEnd
+- tapOn:
+    id: "compasso-tab-letters"
+- waitForAnimationToEnd
+- tapOn:
+    id: "compasso-tab-tags"
+- waitForAnimationToEnd
+- tapOn:
+    id: "compasso-tab-today"
+- waitForAnimationToEnd
+- tapOn:
+    text: "Expandir compositor"
+    optional: true
+- tapOn: "Texto da entrada"
+- repeat:
+    times: 3
+    commands:
+      - evalScript: ${output.t0 = Date.now()}
+      - inputText: "abcdefghij klmnopqrst uvwxyzabcd efghijklmn opqrstuvwx yzabcdefgh ijklmnopqr stuvwxyzab"
+      - evalScript: ${console.log('TYPE_MS ' + (Date.now() - output.t0))}
+- takeScreenshot: 41-typed
