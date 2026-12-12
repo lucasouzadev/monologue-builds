@@ -1,0 +1,87 @@
+# QA 39 (owner, 2026-12-12): how many times does each screen RENDER while the owner types, switches tabs and scrolls?
+# Measurement build only (EXPO_PUBLIC_COMPASSO_PERF_PROBE=1 on a probe branch; never in the owner's builds). The app shows
+# render counters (names and numbers only) and tapping the box resets them; each screenshot is read, never uploaded raw.
+appId: app.monologue.mobile
+---
+- launchApp:
+    clearState: true
+    permissions:
+      all: allow
+- extendedWaitUntil:
+    visible:
+      id: "compasso-tab-today"
+    timeout: 60000
+# Six entries so Today has a list to scroll.
+- repeat:
+    times: 6
+    commands:
+      - tapOn:
+          text: "Expandir compositor"
+          optional: true
+      - tapOn: "Texto da entrada"
+      - inputText: "QA sintetico: uma entrada longa o bastante para quebrar em varias linhas e passar por baixo do compose"
+      - tapOn: "(Guardar|Keep)"
+      - waitForAnimationToEnd
+# A real session: every tab opened once, so every tab screen is mounted (and stays mounted).
+- tapOn:
+    id: "compasso-tab-pages"
+- extendedWaitUntil:
+    visible:
+      id: "compasso-pages-pager"
+    timeout: 8000
+- tapOn:
+    id: "compasso-tab-tags"
+- waitForAnimationToEnd
+- tapOn:
+    id: "compasso-tab-letters"
+- waitForAnimationToEnd
+- tapOn:
+    id: "compasso-tab-today"
+- waitForAnimationToEnd
+# (A) Typing: 40 characters in the Today compose.
+- tapOn:
+    text: "Expandir compositor"
+    optional: true
+- tapOn: "Texto da entrada"
+- waitForAnimationToEnd
+- tapOn:
+    id: "perf-probe"
+- inputText: "abcdefghij klmnopqrst uvwxyzabcd efghijklmn"
+- waitForAnimationToEnd
+- takeScreenshot: 42-A-typing-40-chars
+- tapOn: "(Guardar|Keep)"
+- waitForAnimationToEnd
+# (B) Six tab switches.
+- tapOn:
+    id: "perf-probe"
+- tapOn:
+    id: "compasso-tab-pages"
+- waitForAnimationToEnd
+- tapOn:
+    id: "compasso-tab-tags"
+- waitForAnimationToEnd
+- tapOn:
+    id: "compasso-tab-letters"
+- waitForAnimationToEnd
+- tapOn:
+    id: "compasso-tab-today"
+- waitForAnimationToEnd
+- tapOn:
+    id: "compasso-tab-pages"
+- waitForAnimationToEnd
+- tapOn:
+    id: "compasso-tab-today"
+- waitForAnimationToEnd
+- takeScreenshot: 42-B-six-tab-switches
+# (C) Scrolling Today: four swipes.
+- tapOn:
+    id: "perf-probe"
+- repeat:
+    times: 4
+    commands:
+      - swipe:
+          start: "50%,70%"
+          end: "50%,30%"
+          duration: 400
+- waitForAnimationToEnd
+- takeScreenshot: 42-C-today-four-swipes
