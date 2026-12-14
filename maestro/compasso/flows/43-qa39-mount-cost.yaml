@@ -1,0 +1,55 @@
+# QA 39 (owner, 2026-12-12): how long does it take to DRAW Pages and Marcadores (screen and each card), in ms?
+# Measurement build only (EXPO_PUBLIC_COMPASSO_PERF_PROBE=1 on a probe branch; never in the owner's builds). The app shows, per
+# component, how many times it mounted and the milliseconds from its first render to its commit (names and numbers only).
+# Tapping the probe box resets it. Synthetic text-only entries: real cards with photos and videos cost more.
+appId: app.monologue.mobile
+---
+- launchApp:
+    clearState: true
+    permissions:
+      all: allow
+- extendedWaitUntil:
+    visible:
+      id: "compasso-tab-today"
+    timeout: 60000
+- repeat:
+    times: 8
+    commands:
+      - tapOn:
+          text: "Expandir compositor"
+          optional: true
+      - tapOn: "Texto da entrada"
+      - inputText: "QA sintetico: uma entrada longa o bastante para quebrar em varias linhas @ideias"
+      - tapOn:
+          text: "(Criar|Adicionar) tag ideias"
+          optional: true
+      - tapOn: "(Guardar|Keep)"
+      - waitForAnimationToEnd
+# (A) Pages, first visit.
+- tapOn:
+    id: "perf-probe"
+- tapOn:
+    id: "compasso-tab-pages"
+- extendedWaitUntil:
+    visible:
+      id: "compasso-pages-pager"
+    timeout: 8000
+- waitForAnimationToEnd
+- takeScreenshot: 43-A-pages-first-open
+# (B) Marcadores, first visit.
+- tapOn:
+    id: "perf-probe"
+- tapOn:
+    id: "compasso-tab-tags"
+- waitForAnimationToEnd
+- takeScreenshot: 43-B-tags-first-open
+# (C) Marcadores again, after a round trip through Today.
+- tapOn:
+    id: "compasso-tab-today"
+- waitForAnimationToEnd
+- tapOn:
+    id: "perf-probe"
+- tapOn:
+    id: "compasso-tab-tags"
+- waitForAnimationToEnd
+- takeScreenshot: 43-C-tags-second-open

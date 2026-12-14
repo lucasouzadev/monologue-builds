@@ -1,0 +1,38 @@
+# QA build 39 cause 3 (owner, 2026-12-13): the "+" tray must stay glued to the "+" with the keyboard UP, in a fixed order with
+# a rule between the capture group and the rest. Then "Fotos" must open the system photo sheet. Synthetic data only.
+appId: app.monologue.mobile
+---
+- launchApp:
+    clearState: true
+    permissions:
+      all: allow
+- extendedWaitUntil:
+    visible:
+      id: "compasso-tab-today"
+    timeout: 60000
+- repeat:
+    times: 3
+    commands:
+      - tapOn:
+          text: "Expandir compositor"
+          optional: true
+      - tapOn: "Texto da entrada"
+      - inputText: "QA sintetico: entrada para ocupar a tela"
+      - tapOn: "Guardar"
+      - waitForAnimationToEnd
+- tapOn:
+    text: "Expandir compositor"
+    optional: true
+- tapOn: "Texto da entrada"
+- inputText: "QA rascunho"
+- takeScreenshot: 44-a-keyboard-up
+- tapOn: "Abrir anexos"
+- takeScreenshot: 44-b-tray-0s
+- waitForAnimationToEnd
+- takeScreenshot: 44-c-tray-settled
+- tapOn:
+    text: "(Fotos|Photos)"
+    optional: true
+- takeScreenshot: 44-d-photos-0s
+- waitForAnimationToEnd
+- takeScreenshot: 44-e-photos-settled

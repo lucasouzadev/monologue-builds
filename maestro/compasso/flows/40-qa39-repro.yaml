@@ -13,6 +13,17 @@ appId: app.monologue.mobile
     visible:
       id: "compasso-tab-today"
     timeout: 60000
+# One entry with a real tag (the "Criar tag" row of the @ mention panel), so Tags has a chip row and entries to scroll.
+- tapOn:
+    text: "Expandir compositor"
+    optional: true
+- tapOn: "Texto da entrada"
+- inputText: "QA marcador @ideias"
+- tapOn:
+    text: "(Criar|Adicionar) tag ideias"
+    optional: true
+- tapOn: "(Guardar|Keep)"
+- waitForAnimationToEnd
 # Six long entries so the timeline runs under the dock.
 - repeat:
     times: 6
@@ -102,6 +113,10 @@ appId: app.monologue.mobile
 # (1/2) Pages: dock gradient over "Abrir"; then the open page's dock.
 - tapOn:
     id: "compasso-tab-pages"
+- extendedWaitUntil:
+    visible:
+      id: "compasso-pages-pager"
+    timeout: 8000
 - waitForAnimationToEnd
 - takeScreenshot: 40-02a-pages
 - tapOn:
@@ -132,13 +147,12 @@ appId: app.monologue.mobile
 - takeScreenshot: 40-07c-letters-scrolled
 # (7) The header's "…" morph: do the buttons pass under the large title?
 - tapOn:
-    text: "Mais opções de Cartas"
-    optional: true
+    point: "78%,9%"
 - takeScreenshot: 40-07d-letters-menu-0s
 - waitForAnimationToEnd
 - takeScreenshot: 40-07e-letters-menu
 - tapOn:
-    point: "50%,85%"
+    point: "50%,45%"
     optional: true
 - waitForAnimationToEnd
 # (8) Tags header (the entries carry @ideias), then a chip tap.
