@@ -6,6 +6,8 @@
 #   tools/ci.sh stage [source_ref] [message]                    STAGING OTA (channel preview) — validate here BEFORE publishing to development
 #   tools/ci.sh e2e-android [build_run_id]                      Maestro on an Android emulator (APK from a build.yml run)
 #   tools/ci.sh e2e-compasso [source_ref]                       Maestro E2E of the CURRENT app (Compasso) on an iOS simulator (compiles a SIMULATOR build)
+#   tools/ci.sh lab [source_ref] [fixture|all]                  lab screenshots on an iOS simulator (one SIMULATOR build, every screen; plaintext, 1 day)
+#   tools/ci.sh lab-shots <run_id> [dir]                        download the lab screenshots of a run (plaintext lab exception only)
 #   tools/ci.sh status [workflow-file]                          last 5 runs
 #   tools/ci.sh wait <run_id>                                   block until the run completes, print conclusion
 #   tools/ci.sh results <run_id>                                print every "RESULT <flow>: PASS|FAIL" line of the run
@@ -55,6 +57,14 @@ case "$cmd" in
     dispatch e2e-android.yml "build_run_id=${1:-${STAGING_APK_BUILD_RUN:-$APK_BUILD_RUN}}" "only=${E2E_ONLY:-}" ;;
   e2e-compasso)
     dispatch e2e-compasso.yml "authorize_native_build=true" "source_ref=${1:-$BRANCH_DEFAULT}" "channel=${E2E_CHANNEL:-development}" "only=${E2E_ONLY:-}" ;;
+  lab)
+    dispatch lab-simulator.yml "authorize_native_build=true" "source_ref=${1:-$BRANCH_DEFAULT}" "fixture=${2:-all}" ;;
+  lab-shots)
+    run="${1:?run id}"; dir="${2:-lab-shots-$run}"; mkdir -p "$dir"
+    art=$(gh api "repos/$REPO/actions/runs/$run/artifacts" --jq '.artifacts[] | select(.name | startswith("monologue-lab-screens-")) | .id' | head -1)
+    test -n "$art" || { echo "no lab screens artifact on run $run (expired after 1 day?)" >&2; exit 1; }
+    gh api "repos/$REPO/actions/artifacts/$art/zip" > "$dir/screens.zip" && (cd "$dir" && unzip -oq screens.zip && rm screens.zip)
+    ls "$dir" ;;
   e2e-ios|e2e-ios-cached)
     echo "Retired legacy iOS suite. Use tools/ci.sh e2e-compasso for a new simulator build." >&2
     exit 2 ;;
@@ -65,5 +75,5 @@ case "$cmd" in
   shots)
     echo "Use the encrypted run artifact. See SECURE_QA_ARTIFACTS.md." >&2
     exit 2 ;;
-  *) sed -n 2,14p "$0"; exit 1 ;;
+  *) sed -n 2,16p "$0"; exit 1 ;;
 esac
