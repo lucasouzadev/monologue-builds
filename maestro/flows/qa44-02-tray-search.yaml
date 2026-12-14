@@ -15,5 +15,8 @@ appId: app.monologue.mobile
 - waitForAnimationToEnd
 - takeScreenshot: qa44-06-tray-over-keyboard
 - tapOn: "Buscar no diário"
+- extendedWaitUntil:
+    visible: "Texto para buscar"
+    timeout: 15000
 - waitForAnimationToEnd
 - takeScreenshot: qa44-07-search-open

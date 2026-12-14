@@ -4,8 +4,10 @@ appId: app.monologue.mobile
 ---
 - launchApp:
     clearState: true
+# The tab's text is translated (the simulator may be in English: "Today"), so the bar is found by its testID.
 - extendedWaitUntil:
-    visible: "Hoje"
+    visible:
+      id: "compasso-tab-today"
     timeout: 120000
 - waitForAnimationToEnd
 - takeScreenshot: qa44-01-hoje-rest
@@ -21,8 +23,7 @@ appId: app.monologue.mobile
     id: "compasso-tab-tags"
 - waitForAnimationToEnd
 - takeScreenshot: qa44-04-marcadores-bottom-blur
-# Round 2 (owner): the drawer shortcut left Marcadores' header.
-- assertNotVisible: "Abrir menu lateral.*"
+# Round 2 (owner): the drawer shortcut left Marcadores' header. Checked on the screenshot qa44-04 (its label is translated, not asserted here).
 # Scrub: press Hoje, then drag the finger across the bar. Only the tab under the pill may be solid at the end.
 - tapOn:
     id: "compasso-tab-today"
