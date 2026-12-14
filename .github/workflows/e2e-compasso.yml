@@ -61,6 +61,9 @@ jobs:
           token: ${{ secrets.SOURCE_REPO_TOKEN }}
           persist-credentials: false
           path: src
+      # Seconds instead of a 30-minute build: every id and text a flow uses must still exist in this source commit.
+      - name: Maestro flows match this app (before the build)
+        run: node builds/tools/check-maestro-selectors.mjs builds/maestro/compasso/flows src/apps/mobile
       - uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4
         with:
           package_json_file: src/package.json
@@ -127,14 +130,21 @@ jobs:
           echo "udid: $UDID"
           xcrun simctl boot "$UDID"
           xcrun simctl bootstatus "$UDID" -b
+          # The flows use the app's Portuguese texts; the app follows the device language, so the simulator must be pt-BR.
+          bash builds/tools/sim-language.sh "$UDID"
           xcrun simctl install "$UDID" "$APP"
           xcrun simctl ui "$UDID" appearance light || true
           echo "SIM_UDID=$UDID" >> "$GITHUB_ENV"
           echo "Installed simulator app built from $SOURCE_SHA"
         env:
           SOURCE_SHA: ${{ steps.source.outputs.sha }}
-      - name: Install Maestro
-        run: curl -Ls "https://get.maestro.mobile.dev" | bash
+      # One Maestro version for every run: a new release can change how the driver starts or how a selector matches.
+      - name: Install Maestro (fixed version)
+        env:
+          MAESTRO_VERSION: ${{ vars.MAESTRO_VERSION }}
+        run: |
+          curl -Ls "https://get.maestro.mobile.dev" | bash
+          echo "Maestro $("$HOME/.maestro/bin/maestro" --version 2>/dev/null | tail -1)"
       - name: Run Maestro flows
         env:
           FLOW_ONLY: ${{ inputs.only }}

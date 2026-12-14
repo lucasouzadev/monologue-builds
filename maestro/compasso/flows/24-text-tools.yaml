@@ -6,7 +6,8 @@ appId: app.monologue.mobile
 - launchApp:
     clearState: true
 - extendedWaitUntil:
-    visible: "Hoje"
+    visible:
+      id: "compasso-tab-today"
     timeout: 60000
 - takeScreenshot: 24-empty-page
 # A bare domain gets a link and a compose card with an X (no network in CI: the card may stay "loading").
@@ -35,14 +36,14 @@ appId: app.monologue.mobile
     point: "50%,86%"
 - inputText: "palavra forte"
 - longPressOn:
-    id: "Texto da entrada"
+    text: "Texto da entrada"
     optional: true
 - tapOn:
     text: "(Selecionar tudo|Select All)"
     optional: true
 - tapOn: "Abrir anexos"
 - waitForAnimationToEnd
-- tapOn: "Formatar o texto selecionado"
+- tapOn: "Formatar texto"
 - waitForAnimationToEnd
 - takeScreenshot: 24-tray-format
 - tapOn:
@@ -65,6 +66,6 @@ appId: app.monologue.mobile
 - tapOn: "Selecionar texto"
 - waitForAnimationToEnd
 - takeScreenshot: 24-select-text
-- tapOn: "Levar ao compose"
+- tapOn: "Levar o texto escolhido ao compose"
 - waitForAnimationToEnd
 - takeScreenshot: 24-taken-to-compose

@@ -30,6 +30,8 @@ export MAESTRO_EXPECTED_UPDATE_ID="${EXPECTED_UPDATE_ID:-}"
 for flow in *.yaml; do
   # FLOW_ONLY="00-warm-update 00b-build-stamp 28-sheet-visuals": a verification subset (the staging gate runs this first, then the full suite).
   if [ -n "${FLOW_ONLY:-}" ] && ! echo " $FLOW_ONLY " | grep -q " ${flow%.yaml} "; then continue; fi
+  # "# only-when-named" in a flow's first lines: it needs a special build (a measurement probe), so it runs only when `only` names it.
+  if [ -z "${FLOW_ONLY:-}" ] && head -6 "$flow" | grep -q '^# only-when-named'; then echo "SKIP $flow (only when named)"; continue; fi
   # A flow can say which platform it needs in its first lines: "# platform: android" is skipped on the iOS simulator (no camera, no Android intents).
   if head -8 "$flow" | grep -q '^# platform: android' && command -v xcrun >/dev/null && [ -n "${1:-}" ]; then echo "SKIP $flow (android only)"; continue; fi
   echo; echo "=== $flow ($(date +%H:%M:%S)) ==="

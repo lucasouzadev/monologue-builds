@@ -52,6 +52,6 @@ appId: app.monologue.mobile
 - tapOn: "Excluir"
 - waitForAnimationToEnd
 - takeScreenshot: 26-delete-section
-- tapOn: "Só esta mensagem"
+- tapOn: "Só esta entrada"
 - waitForAnimationToEnd
 - takeScreenshot: 26-deleted-start

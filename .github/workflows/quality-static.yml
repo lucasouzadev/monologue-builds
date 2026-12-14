@@ -31,9 +31,10 @@ jobs:
         run: node --test tools/artifact-crypto.test.mjs
       - name: Shell and Python syntax
         run: |
-          for f in tools/ci.sh tools/lab-shots.sh tools/android-smoke/smoke.sh maestro/run.sh maestro/audit-passes.sh maestro/android-e2e.sh; do bash -n "$f"; done
+          for f in tools/ci.sh tools/lab-shots.sh tools/sim-language.sh tools/android-smoke/smoke.sh maestro/run.sh maestro/audit-passes.sh maestro/android-e2e.sh; do bash -n "$f"; done
           python3 -m py_compile maestro/quality-evidence.py
           node --check maestro/testflight-status.cjs
+          node --check tools/check-maestro-selectors.mjs
       - name: Quality gate self-test (including negative fixtures)
         run: python3 maestro/quality-evidence.py --self-test
       - name: Validate Maestro and GitHub workflow YAML syntax

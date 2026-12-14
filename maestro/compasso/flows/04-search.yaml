@@ -3,7 +3,8 @@ appId: app.monologue.mobile
 ---
 - launchApp
 - extendedWaitUntil:
-    visible: "Hoje"
+    visible:
+      id: "compasso-tab-today"
     timeout: 30000
 - tapOn: "Buscar no diário"
 - extendedWaitUntil:

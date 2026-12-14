@@ -1,3 +1,4 @@
+# only-when-named: needs the perf-probe build (EXPO_PUBLIC_COMPASSO_PERF_PROBE=1); skipped unless listed in `only`.
 # QA 39 (owner, 2026-12-12): how long does it take to DRAW Pages and Marcadores (screen and each card), in ms?
 # Measurement build only (EXPO_PUBLIC_COMPASSO_PERF_PROBE=1 on a probe branch; never in the owner's builds). The app shows, per
 # component, how many times it mounted and the milliseconds from its first render to its commit (names and numbers only).
