@@ -1,10 +1,15 @@
-name: E2E Android (Maestro, emulator)
-run-name: E2E Android @ build run ${{ inputs.build_run_id }}
+name: E2E · Android
+run-name: Android ${{ inputs.suite }} @ build run ${{ inputs.build_run_id }}
 
 # Manual. Installs the APK of a build.yml run and runs the Maestro flows in maestro/flows on an emulator.
 on:
   workflow_dispatch:
     inputs:
+      suite:
+        description: Maestro suite or a short APK launch probe (ignores Maestro options)
+        type: choice
+        options: [maestro, smoke]
+        default: maestro
       build_run_id:
         description: Run id of the build.yml run that produced monologue-android-<id>-1
         type: string
@@ -45,13 +50,14 @@ jobs:
   e2e:
     runs-on: ubuntu-24.04
     # The light suite alone approached 110 min and prevented dark/large-text audits from finishing.
-    timeout-minutes: 300
+    timeout-minutes: ${{ inputs.suite == 'smoke' && 45 || 300 }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: 22
       - name: Require private QA evidence encryption before running tests
+        if: inputs.suite != 'smoke'
         env:
           ARTIFACT_PASSPHRASE: ${{ secrets.M2_QA_EVIDENCE_PASSPHRASE }}
         run: node -e "if ((process.env.ARTIFACT_PASSPHRASE || '').length < 24) { console.error('A strong private QA evidence secret is required; existing APK keys are unchanged.'); process.exit(2); }"
@@ -70,6 +76,7 @@ jobs:
           ARTIFACT_PASSPHRASE: ${{ secrets.ARTIFACT_PASSPHRASE }}
         run: node tools/decrypt-artifact.mjs apk/Monologue.apk.enc Monologue.apk
       - name: Install Maestro
+        if: inputs.suite != 'smoke'
         run: curl -Ls "https://get.maestro.mobile.dev" | bash
       - name: Enable KVM
         run: |
@@ -77,6 +84,7 @@ jobs:
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
       - uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2
+        if: inputs.suite != 'smoke'
         env:
           FLOW_ONLY: ${{ inputs.only }}
           DEVICE_PROFILE: ${{ inputs.profile }}
@@ -102,9 +110,26 @@ jobs:
           script: >-
             mkdir -p "$RUNNER_TEMP/qa-logs"; adb logcat -G 16M; adb logcat -c; (adb logcat -v threadtime > "$RUNNER_TEMP/qa-logs/android-logcat-full.log" 2>&1 &); (while true; do date +%T; free -m | sed -n 2p; ps -eo rss,comm --sort=-rss | head -3; sleep 5; done > "$RUNNER_TEMP/qa-logs/host-mem.log" 2>&1 &); (adb logcat -v time ReactNativeJS:I '*:S' > "$RUNNER_TEMP/android-perf-raw.log" 2>&1 &); bash maestro/android-e2e.sh > "$RUNNER_TEMP/monologue-maestro-android.log" 2>&1; rc=$?; sleep 1; grep -aoE 'monologue perf tx_[a-z_]+_ms ms=[0-9.]+( [a-z_]+=[0-9]+)*' "$RUNNER_TEMP/android-perf-raw.log" | sed 's/^monologue perf //' > "$RUNNER_TEMP/android-perf.log" || true; echo '--- transition timings (numbers only)'; cat "$RUNNER_TEMP/android-perf.log" || true; grep -aE '^(RESULT|RECOVERY|STEP) ' "$RUNNER_TEMP/monologue-maestro-android.log" || true; if [ "$rc" -eq 0 ]; then echo 'Maestro Android: PASS (details encrypted)'; else echo 'Maestro Android: FAIL (details encrypted)'; exit 1; fi
 
+      - uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2
+        if: inputs.suite == 'smoke'
+        with:
+          api-level: 34
+          arch: x86_64
+          target: google_atd
+          profile: pixel_6
+          cores: 4
+          ram-size: 4096M
+          heap-size: 1024M
+          disk-size: 8192M
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -camera-back none -camera-front none
+          disable-animations: true
+          # Keep UI text and crash logs off the public console. Check the app process explicitly.
+          script: >-
+            bash tools/android-smoke/smoke.sh > "$RUNNER_TEMP/smoke.log" 2>&1
+
       # Why did the emulator go away? Host kernel OOM lines and emulator files, into the encrypted evidence only (nothing is printed here).
       - name: Collect host diagnostics for the encrypted evidence
-        if: always()
+        if: always() && inputs.suite != 'smoke'
         run: |
           mkdir -p "$RUNNER_TEMP/qa-logs"
           { echo '--- free'; free -m; echo '--- df'; df -h /; echo '--- kernel oom/kill'; sudo dmesg 2>/dev/null | grep -iE 'oom|killed process|out of memory|qemu' | tail -50; sudo journalctl -k --no-pager 2>/dev/null | grep -iE 'oom|killed process|out of memory' | tail -50; } > "$RUNNER_TEMP/qa-logs/host-kernel.log" 2>&1 || true
@@ -112,21 +137,21 @@ jobs:
 
       # Performance gate (owner plan A8): median per metric against maestro/perf-budget.json (numbers only). Enforced: a median over its budget fails the job (a metric the run did not measure is skipped).
       - name: Performance gate
-        if: always()
+        if: always() && inputs.suite != 'smoke'
         run: node tools/perf-gate.mjs "$RUNNER_TEMP/android-perf.log" android --enforce
 
       # Content-free per-flow outcome (flow file names and PASS/FAIL only): lets an agent see WHICH acceptance flow failed without the encrypted evidence.
       - name: Per-flow results (names only)
-        if: always()
+        if: always() && inputs.suite != 'smoke'
         run: grep -E '^(RESULT|STEP) ' "$RUNNER_TEMP/monologue-maestro-android.log" || echo 'No per-flow results recorded.'
       # Metadata-only gate. A green report cannot replace inspecting the screenshots.
       - name: Fail closed on missing or damaged screenshot evidence
-        if: always()
+        if: always() && inputs.suite != 'smoke'
         run: |
           python3 maestro/quality-evidence.py --platform android ${{ inputs.only == '' && '--full' || '' }} --output maestro/maestro-quality-evidence.json
       # Public workflow: never upload plaintext UI, logs or screenshots.
       - name: Encrypt all visual QA and diagnostics before upload
-        if: always()
+        if: always() && inputs.suite != 'smoke'
         env:
           ARTIFACT_PASSPHRASE: ${{ secrets.M2_QA_EVIDENCE_PASSPHRASE }}
         run: |
@@ -150,7 +175,7 @@ jobs:
           node tools/encrypt-visual-evidence.mjs "$dir/visual-evidence.tgz" "$GITHUB_WORKSPACE/visual-evidence.tgz.enc"
           rm -rf "$dir"
       - name: Publish encrypted visual evidence only
-        if: always()
+        if: always() && inputs.suite != 'smoke'
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: monologue-android-encrypted-qa-${{ github.run_id }}

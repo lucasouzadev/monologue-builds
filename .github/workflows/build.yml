@@ -1,4 +1,4 @@
-name: Monologue native build (private source, encrypted artifacts)
+name: Build · APK / IPA / TestFlight
 run-name: Build ${{ inputs.platforms }} / ${{ inputs.channel }} @ ${{ inputs.source_ref }}
 
 # Each manual dispatch authorizes only that execution and selected platforms.

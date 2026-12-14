@@ -6,15 +6,11 @@
 #   tools/ci.sh stage [source_ref] [message]                    STAGING OTA (channel preview) — validate here BEFORE publishing to development
 #   tools/ci.sh e2e-android [build_run_id]                      Maestro on an Android emulator (APK from a build.yml run)
 #   tools/ci.sh e2e-compasso [source_ref]                       Maestro E2E of the CURRENT app (Compasso) on an iOS simulator (compiles a SIMULATOR build)
-#   tools/ci.sh e2e-ios [source_ref]                            LEGACY: flows of the old chat app (replaced by Compasso on 2026-11-13); they fail on today's app
-#   tools/ci.sh e2e-ios-cached [source_ref]                     LEGACY: same old flows, cache only; refuses native compilation
 #   tools/ci.sh status [workflow-file]                          last 5 runs
 #   tools/ci.sh wait <run_id>                                   block until the run completes, print conclusion
 #   tools/ci.sh results <run_id>                                print every "RESULT <flow>: PASS|FAIL" line of the run
-#   tools/ci.sh shots android|ios [dir]                         download the screenshots published by the last E2E
-#
-# e2e-compasso, e2e-ios and every native build REQUIRE the owner's explicit permission (root AGENTS.md "Native builds require
-# explicit user permission"). OTA does not.
+# Visual evidence is encrypted. See SECURE_QA_ARTIFACTS.md.
+# Signed native builds require an explicit owner request.
 set -euo pipefail
 
 REPO="${BUILDS_REPO:-lucasouzadev/monologue-builds}"
@@ -59,19 +55,15 @@ case "$cmd" in
     dispatch e2e-android.yml "build_run_id=${1:-${STAGING_APK_BUILD_RUN:-$APK_BUILD_RUN}}" "only=${E2E_ONLY:-}" ;;
   e2e-compasso)
     dispatch e2e-compasso.yml "authorize_native_build=true" "source_ref=${1:-$BRANCH_DEFAULT}" "channel=${E2E_CHANNEL:-development}" "only=${E2E_ONLY:-}" ;;
-  e2e-ios)
-    echo "e2e-ios runs the LEGACY flows of the old chat app; for the current app use: tools/ci.sh e2e-compasso" >&2
-    dispatch e2e-ios.yml "authorize_native_build=true" "source_ref=${1:-$BRANCH_DEFAULT}" "native_baseline=$BASELINE" "channel=${E2E_CHANNEL:-development}" "only=${E2E_ONLY:-}" ;;
-  e2e-ios-cached)
-    echo "e2e-ios-cached runs the LEGACY flows of the old chat app; for the current app use: tools/ci.sh e2e-compasso" >&2
-    dispatch e2e-ios.yml "authorize_native_build=false" "cache_only=true" "source_ref=${1:-$BRANCH_DEFAULT}" "native_baseline=$BASELINE" "channel=${E2E_CHANNEL:-preview}" "only=${E2E_ONLY:-}" ;;
+  e2e-ios|e2e-ios-cached)
+    echo "Retired legacy iOS suite. Use tools/ci.sh e2e-compasso for a new simulator build." >&2
+    exit 2 ;;
   status)
     gh api "repos/$REPO/actions/${1:+workflows/$1/}runs?per_page=5" --jq '.workflow_runs[]|[.id,.name,.status,.conclusion,.created_at]|@tsv' ;;
   wait) wait_run "${1:?run id}" ;;
   results) results "${1:?run id}" ;;
   shots)
-    platform="${1:?android|ios}"; dir="${2:-/tmp/shots-$platform}"
-    tmp=$(mktemp -d); git clone -q --depth 1 --branch "screens-$platform" "https://github.com/$REPO.git" "$tmp"
-    mkdir -p "$dir"; cp "$tmp"/*.png "$dir"/ ; rm -rf "$tmp"; ls "$dir" ;;
-  *) sed -n 2,17p "$0"; exit 1 ;;
+    echo "Use the encrypted run artifact. See SECURE_QA_ARTIFACTS.md." >&2
+    exit 2 ;;
+  *) sed -n 2,14p "$0"; exit 1 ;;
 esac

@@ -1,4 +1,4 @@
-name: Validate Maestro quality tooling (no native build)
+name: CI · Maestro & privacy
 
 on:
   pull_request:
@@ -31,7 +31,7 @@ jobs:
         run: node --test tools/artifact-crypto.test.mjs
       - name: Shell and Python syntax
         run: |
-          bash -n maestro/run.sh maestro/audit-passes.sh maestro/android-e2e.sh
+          for f in tools/ci.sh tools/android-smoke/smoke.sh maestro/run.sh maestro/audit-passes.sh maestro/android-e2e.sh; do bash -n "$f"; done
           python3 -m py_compile maestro/quality-evidence.py
           node --check maestro/testflight-status.cjs
       - name: Quality gate self-test (including negative fixtures)
@@ -53,13 +53,16 @@ jobs:
                   raise SystemExit(f'Empty YAML: {file}')
           print(f'PASS {len(files)} YAML files')
           workflow = yaml.safe_load(Path('.github/workflows/e2e-android.yml').read_text())
-          emulator_step = next(step for step in workflow['jobs']['e2e']['steps']
-                               if str(step.get('uses', '')).startswith('reactivecircus/'))
-          script = emulator_step['with']['script']
-          if len(script.splitlines()) != 1:
-              raise SystemExit('Android emulator action executes each script line separately; keep its conditional in one command')
-          subprocess.run(['sh', '-n'], input=script, text=True, check=True)
-          print('PASS Android emulator command parses in a single shell')
+          emulators = [step for step in workflow['jobs']['e2e']['steps']
+                       if str(step.get('uses', '')).startswith('reactivecircus/')]
+          assert len(emulators) == 2
+          assert {step['if'] for step in emulators} == {"inputs.suite == 'smoke'", "inputs.suite != 'smoke'"}
+          for step in emulators:
+              script = step['with']['script']
+              if len(script.splitlines()) != 1:
+                  raise SystemExit('Android emulator action executes each line separately')
+              subprocess.run(['sh', '-n'], input=script, text=True, check=True)
+          print('PASS Android emulator commands parse in a single shell')
           PY
       - name: Authenticated encryption round-trip and tamper rejection (synthetic only)
         run: |

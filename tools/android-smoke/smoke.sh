@@ -46,3 +46,6 @@ stage "logcat: crash buffer"
 T 30 adb logcat -d -b crash | tail -60
 stage "logcat: errors"
 grep -E "AndroidRuntime|FATAL|ReactNativeJS|ReactNative|Hermes|monologue|Monologue|ANR" /tmp/full.log | tail -150
+
+# The final diagnostic filter may match nothing on a healthy boot.
+T 10 adb shell pidof "$PKG" >/dev/null

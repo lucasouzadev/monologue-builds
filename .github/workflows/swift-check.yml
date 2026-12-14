@@ -1,4 +1,4 @@
-name: Swift check (compile and test the native packages)
+name: Quality · Swift
 run-name: Swift check @ ${{ inputs.source_ref }}
 
 # Manual. Compiles the Swift packages under native/ of the private source and runs their unit tests ON THE MAC HOST
