@@ -31,7 +31,7 @@ Builds and device tests are manual. App quality also runs every six hours. PR ch
 | `e2e-android.yml` | Existing APK. Choose `suite=maestro` (default) or `smoke` for the short launch probe formerly in `android-smoke.yml` | No |
 | `e2e-compasso.yml` | Current iOS Maestro suite. The incompatible chat-era `e2e-ios.yml` was retired. No cached fallback | Simulator only |
 | `nav-simulator.yml` | Choose `scenario=navigation` (default) or `bottom-dock` (formerly `bottom-dock-simulator.yml`). Both require an exact source SHA and simulator authorization | Simulator only |
-| `lab-simulator.yml` | Allowlisted lab screenshots on a clean simulator | Simulator only |
+| `lab-simulator.yml` | Allowlisted lab screenshots on a clean simulator. `fixture=all`: one build, every screen, light and dark (`tools/ci.sh lab <sha>`, then `tools/ci.sh lab-shots <run>`) | Simulator only |
 | `swift-check.yml` | Compile and test Swift packages | No |
 | `testflight-existing-ipa.yml` | Upload a previously signed IPA without rebuilding | Yes |
 | `quality-static.yml` / `pr-quality.yml` | Validate public tooling and PR evidence | No |

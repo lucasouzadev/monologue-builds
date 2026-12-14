@@ -1,9 +1,12 @@
 name: QA · Lab screenshots
 run-name: Lab simulator @ ${{ inputs.source_ref }} · ${{ inputs.fixture }}
 
-# Manual. Builds the app FOR THE SIMULATOR from the private source with the component lab switched on, starts straight on one
-# lab fixture (no deep link, no tap, no Maestro) and takes still screenshots in light and dark.
-# Nothing here is signed, installable on a device, or published as an OTA.
+# Manual. Builds the app FOR THE SIMULATOR from the private source with the component lab switched on, then photographs lab
+# screens in light and dark with plain simctl (no deep link, no tap, no Maestro). Nothing here is signed, installable on a device,
+# or published as an OTA.
+# ONE build serves every screen: each screen is a fresh install opened with the launch argument `-labStart <fixture>` (source
+# commits with apps/mobile/src/lab/currentLabStart.ts). `fixture: all` = every item of the same fixed list, in one run.
+# The build is cached by exact source commit, so a re-run of the same commit skips the ~30 min compile.
 # OWNER EXCEPTION (2026-12-06, see AGENTS.md): the still screens of the lab's SYNTHETIC fixtures (a fixed list below) are uploaded
 # unencrypted for 1 day so an agent can read them. The fixture list is a
 # `choice` on purpose. tools/check-public-e2e-privacy.mjs enforces all of this.
@@ -21,11 +24,11 @@ on:
         required: true
         default: main
       fixture:
-        description: Synthetic lab fixture to open (apps/mobile/src/lab/fixtures.tsx), or diary = the real diary screen of a clean install (no data, a fresh simulator each run). A fixed list, because its screens are published unencrypted
+        description: Synthetic lab fixture to open (apps/mobile/src/lab/fixtures.tsx), or diary = the real diary screen of a clean install (no data, a fresh install per screen). all = every item of this list in one build. A fixed list, because its screens are published unencrypted
         type: choice
         required: true
-        default: tab-bar-states
-        options: [tab-bar-states, tab-bar, format-bar, tag-field, probe-selftest, diary, diary-letters, diary-tags, diary-pages, diary-drawer, diary-calendar]
+        default: all
+        options: [all, tab-bar-states, tab-bar, format-bar, tag-field, probe-selftest, diary, diary-letters, diary-tags, diary-pages, diary-drawer, diary-calendar]
       native_baseline:
         description: Native baseline label embedded in the build
         type: choice
@@ -36,6 +39,10 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: lab-simulator-${{ inputs.source_ref }}-${{ inputs.fixture }}
+  cancel-in-progress: false
+
 env:
   CI: '1'
   EXPO_NO_TELEMETRY: '1'
@@ -43,11 +50,12 @@ env:
   # The lab needs neither extension; leaving them out shortens the build and removes two places it can fail.
   MONOLOGUE_IOS_SHARE_EXTENSION: 'off'
   MONOLOGUE_IOS_WIDGET_EXTENSION: 'off'
-  # Read at bundle time by apps/mobile/app/index.tsx: the root opens this fixture. The owner's builds and OTAs have neither.
+  # Read at bundle time by apps/mobile/app/index.tsx. The owner's builds and OTAs have neither.
   EXPO_PUBLIC_COMPASSO_LAB: '1'
-  EXPO_PUBLIC_COMPASSO_LAB_START: ${{ inputs.fixture }}
   EXPO_PUBLIC_SUPABASE_URL: ${{ vars.EXPO_PUBLIC_SUPABASE_URL }}
   EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ${{ vars.EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY }}
+  # The same fixed list as the `fixture` choice above, without `all`.
+  ALL_FIXTURES: tab-bar-states tab-bar format-bar tag-field probe-selftest diary diary-letters diary-tags diary-pages diary-drawer diary-calendar
 
 jobs:
   lab:
@@ -72,63 +80,106 @@ jobs:
           token: ${{ secrets.SOURCE_REPO_TOKEN }}
           persist-credentials: false
           path: src
+      - name: Which screens, and is this one build for all of them
+        id: plan
+        run: |
+          sha="$(git -C src rev-parse HEAD)"
+          echo "Lab screens of source commit $sha"
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+          if [ -f src/apps/mobile/src/lab/currentLabStart.ts ]; then
+            # The launch argument picks the screen: the bundle is the same for every fixture, so the cache key is the commit alone.
+            echo "multi=true" >> "$GITHUB_OUTPUT"; echo "bundled=diary" >> "$GITHUB_OUTPUT"; echo "key=sim-lab-$sha" >> "$GITHUB_OUTPUT"
+            if [ "$FIXTURE" = all ]; then echo "fixtures=$ALL_FIXTURES" >> "$GITHUB_OUTPUT"; else echo "fixtures=$FIXTURE" >> "$GITHUB_OUTPUT"; fi
+          else
+            # Older source: the screen is baked into the bundle, so one build = one screen.
+            test "$FIXTURE" != all || { echo '::error::This source commit predates launch-argument lab starts (currentLabStart.ts). Choose one fixture.'; exit 1; }
+            echo "multi=false" >> "$GITHUB_OUTPUT"; echo "bundled=$FIXTURE" >> "$GITHUB_OUTPUT"; echo "key=sim-lab-$sha-$FIXTURE" >> "$GITHUB_OUTPUT"
+            echo "fixtures=$FIXTURE" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Restore a previous simulator build of this exact commit
+        id: simcache
+        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: ${{ runner.temp }}/sim/Monologue.tar.gz
+          key: ${{ steps.plan.outputs.key }}
       - uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4
+        if: steps.simcache.outputs.cache-hit != 'true'
         with:
           package_json_file: src/package.json
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        if: steps.simcache.outputs.cache-hit != 'true'
         with:
           node-version: 22
           cache: pnpm
           cache-dependency-path: src/pnpm-lock.yaml
       - uses: expo/expo-github-action@c7b66a9c327a43a8fa7c0158e7f30d6040d2481e # v8
+        if: steps.simcache.outputs.cache-hit != 'true'
         with:
           eas-version: 24.8.0
           packager: npm
           token: ${{ secrets.EXPO_TOKEN }}
       - name: Install dependencies
+        if: steps.simcache.outputs.cache-hit != 'true'
         working-directory: src
         run: pnpm install --frozen-lockfile
       - name: Compile the app for the iOS simulator (EAS --local, no signing)
+        id: compile
+        if: steps.simcache.outputs.cache-hit != 'true'
         working-directory: src/apps/mobile
+        env:
+          EXPO_PUBLIC_COMPASSO_LAB_START: ${{ steps.plan.outputs.bundled }}
         run: |
           mkdir -p "$RUNNER_TEMP/sim"
           # github-simulator-lab sits on the channel "lab-ci", where no OTA is ever published: a relaunch cannot swap the lab bundle.
           eas build --local --platform ios --profile github-simulator-lab --non-interactive --output "$RUNNER_TEMP/sim/Monologue.tar.gz"
-      - name: Boot a simulator and install the app
+      - name: Save the simulator build for reruns
+        if: always() && steps.simcache.outputs.cache-hit != 'true' && steps.compile.outcome == 'success'
+        uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: ${{ runner.temp }}/sim/Monologue.tar.gz
+          key: ${{ steps.plan.outputs.key }}
+      - name: Create and boot a fresh, fixed simulator
         run: |
           tar -xzf "$RUNNER_TEMP/sim/Monologue.tar.gz" -C "$RUNNER_TEMP/sim"
           APP=$(find "$RUNNER_TEMP/sim" -maxdepth 2 -name '*.app' | head -1)
-          UDID=$(xcrun simctl list devices available -j | python3 -c "import json,sys; d=json.load(sys.stdin)['devices']; c=[x for k,v in d.items() if 'iOS' in k for x in v if 'iPhone' in x['name'] and x['isAvailable']]; print((c[-1] if c else {})['udid'])")
-          test -n "$UDID" || { echo 'No iPhone simulator available'; exit 1; }
+          test -n "$APP" || { echo 'No .app in the simulator build'; exit 1; }
+          # Always the same model on the newest iOS runtime, created for this run: no state from the runner image, same frame size.
+          read -r RUNTIME DEVTYPE < <(xcrun simctl list -j runtimes devicetypes | python3 -c '
+          import json, sys
+          d = json.load(sys.stdin)
+          rts = sorted((r for r in d["runtimes"] if r["platform"] == "iOS" and r["isAvailable"]), key=lambda r: [int(x) for x in r["version"].split(".")])
+          rt = rts[-1]
+          names = {t["name"]: t["identifier"] for t in rt.get("supportedDeviceTypes", [])}
+          pick = next((names[n] for n in ("iPhone 17 Pro", "iPhone 16 Pro", "iPhone 17", "iPhone 16") if n in names), None)
+          pick = pick or [v for k, v in names.items() if k.startswith("iPhone")][-1]
+          print(rt["identifier"], pick)')
+          echo "runtime: $RUNTIME  device: $DEVTYPE"
+          UDID=$(xcrun simctl create "Lab QA" "$DEVTYPE" "$RUNTIME")
           xcrun simctl boot "$UDID"
-          xcrun simctl bootstatus "$UDID" -b
-          xcrun simctl install "$UDID" "$APP"
+          perl -e 'alarm shift; exec @ARGV' 420 xcrun simctl bootstatus "$UDID" -b
           # A steady status bar, so two runs differ only where the app does.
           xcrun simctl status_bar "$UDID" override --time 9:41 --batteryState charged --batteryLevel 100 --cellularBars 4 --wifiBars 3 || true
-          echo "SIM_UDID=$UDID" >> "$GITHUB_ENV"
-      - name: Open the fixture and take the screens (light, dark)
+          { echo "SIM_UDID=$UDID"; echo "SIM_APP=$APP"; } >> "$GITHUB_ENV"
+      - name: Take the screens (fresh install each, light and dark)
+        env:
+          FIXTURES: ${{ steps.plan.outputs.fixtures }}
         run: |
-          mkdir -p "$RUNNER_TEMP/lab-screens"
-          # A simctl call that hangs must not hold the run: each one gets a limit and a content-free note (name and exit code only).
-          limit() { local t="$1"; shift; perl -e 'alarm shift; exec @ARGV' "$t" "$@"; local rc=$?; [ "$rc" -eq 0 ] || echo "LAB note: '$2 $3' exit $rc"; return 0; }  # never fails the step: a note is kept, the screen is checked below
-          for APPEARANCE in light dark; do
-            limit 60 xcrun simctl ui "$SIM_UDID" appearance "$APPEARANCE"
-            limit 30 xcrun simctl terminate "$SIM_UDID" app.monologue.mobile
-            limit 60 xcrun simctl launch "$SIM_UDID" app.monologue.mobile
-            # Cold start, the root's redirect to /lab, and the fixture's own entry motion.
-            sleep 14
-            limit 60 xcrun simctl io "$SIM_UDID" screenshot "$RUNNER_TEMP/lab-screens/lab-$FIXTURE-$APPEARANCE.png" || true
-          done
-      - name: Result, content-free (names and sizes, nothing from the screen)
+          # The fixture list comes from the fixed choice above; word splitting is intended.
+          # shellcheck disable=SC2086
+          bash builds/tools/lab-shots.sh "$SIM_UDID" "$SIM_APP" "$RUNNER_TEMP/lab-screens" $FIXTURES
+      - name: Summary, content-free (names and sizes, nothing from the screen)
+        if: always()
         run: |
-          n=0
-          for f in "$RUNNER_TEMP"/lab-screens/lab-*.png; do
-            [ -f "$f" ] || continue
-            n=$((n+1))
-            echo "LAB $(basename "$f"): $(stat -f%z "$f") bytes, $(sips -g pixelWidth -g pixelHeight "$f" | awk '/pixel/{printf "%s ", $2}')"
-          done
-          echo "LAB captured $n screens for $FIXTURE"
-          test "$n" -ge 2 || { echo 'LAB FAIL: fewer than two screens'; exit 1; }
+          {
+            echo "### Lab screens · \`${{ steps.plan.outputs.sha }}\`"
+            echo
+            for f in "$RUNNER_TEMP"/lab-screens/lab-*.png; do
+              [ -f "$f" ] || continue
+              echo "- $(basename "$f"): $(stat -f%z "$f") bytes, $(sips -g pixelWidth -g pixelHeight "$f" | awk '/pixel/{printf "%s ", $2}')"
+            done
+            echo
+            echo "Artifact \`monologue-lab-screens-${{ github.run_id }}\` (1 day). Agents: \`tools/ci.sh lab-shots ${{ github.run_id }} <dir>\`."
+          } >> "$GITHUB_STEP_SUMMARY"
       - name: Publish the lab screens (synthetic fixture only, 1 day)
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
