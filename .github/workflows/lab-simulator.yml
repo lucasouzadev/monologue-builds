@@ -1,4 +1,4 @@
-name: Lab simulator (still screens of one lab fixture, no Maestro)
+name: QA · Lab screenshots
 run-name: Lab simulator @ ${{ inputs.source_ref }} · ${{ inputs.fixture }}
 
 # Manual. Builds the app FOR THE SIMULATOR from the private source with the component lab switched on, starts straight on one

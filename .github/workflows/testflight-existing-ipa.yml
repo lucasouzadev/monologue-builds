@@ -1,4 +1,4 @@
-name: TestFlight from signed IPA artifact
+name: TestFlight · Existing IPA
 run-name: TestFlight from build ${{ inputs.build_run_id }} attempt ${{ inputs.build_attempt }}
 
 on:

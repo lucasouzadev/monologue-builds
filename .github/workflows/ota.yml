@@ -1,4 +1,4 @@
-name: Monologue OTA update (private source)
+name: OTA · Publish / recover APK
 run-name: ${{ inputs.recover_apk_build_run_id && format('Recover APK upload from {0}', inputs.recover_apk_build_run_id) || format('OTA {0} / {1} @ {2} (baseline {3})', inputs.platform, inputs.channel, inputs.source_ref, inputs.native_baseline) }}
 
 # Manual only. Publishes a JS/asset-only update to the Expo project; never compiles a native binary.

@@ -1,4 +1,4 @@
-name: E2E Compasso (iOS simulator build + Maestro)
+name: E2E · iOS Compasso
 run-name: E2E Compasso @ ${{ inputs.source_ref }}
 
 # Manual. Builds the Compasso app FOR THE SIMULATOR from the private source (no signing, no TestFlight, never an installable

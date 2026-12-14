@@ -1,7 +1,7 @@
 // Tripwire: a public repo must never push raw Maestro screenshots or log artifacts.
 import { readFileSync, readdirSync } from 'node:fs';
 import assert from 'node:assert/strict';
-for (const platform of ['android', 'ios']) {
+for (const platform of ['android', 'compasso']) {
   const workflow = readFileSync(new URL(`../.github/workflows/e2e-${platform}.yml`, import.meta.url), 'utf8');
   assert(!/git push[^\n]*screens-(android|ios)/.test(workflow),
     `Public screenshot branch publication is forbidden: ${platform}`);
@@ -57,7 +57,7 @@ assert(lab.includes('retention-days: 1\n'), 'lab-simulator.yml: plaintext lab sc
 assert(!/lab-screens[^\n]*(\.log|\.ips|\.crash|logcat|syslog)/i.test(lab), 'lab-simulator.yml: no logs next to the plaintext screens');
 console.log('PASS: lab-simulator.yml publishes only synthetic lab screens in plaintext (manual, fixed fixtures, 1 day)');
 
-for (const name of ['lab-simulator.yml', 'bottom-dock-simulator.yml']) {
+for (const name of ['lab-simulator.yml', 'nav-simulator.yml']) {
   const workflow = readFileSync(new URL(name, wfDir), 'utf8');
   assert(!/M2_QA_EVIDENCE_PASSPHRASE|encrypt-visual-evidence/.test(workflow), `${name} must run without the QA key`);
 }

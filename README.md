@@ -22,26 +22,29 @@ Happy to walk through the code on a call.
 
 Public CI repository for the private `lucasouzadev/monologue` app: native builds, OTA updates and Maestro E2E on
 GitHub-hosted runners. It contains **no app source** (the workflows check the private repo out with `SOURCE_REPO_TOKEN`).
-Everything is `workflow_dispatch` (manual), except `quality.yml`, which also runs every 6 hours on `main`.
+Builds and device tests are manual. App quality also runs every six hours. PR checks and static validation use no private app credentials.
 
 | Workflow | Purpose | Needs owner permission |
 | --- | --- | --- |
 | `ota.yml` | JS/asset-only EAS Update to channel `development` / `preview` / `production` / `testers`, platform `all/ios/android` | No (standing authorization) |
 | `build.yml` | Signed native builds (APK, IPA → TestFlight), encrypted artifacts | **Yes, every execution** |
-| `e2e-android.yml` | Installs the APK of a `build.yml` run, warms the OTA, runs Maestro flows on an emulator (light + dark pass) | No (no compile) |
-| `e2e-ios.yml` | **Legacy.** Maestro flows of the old chat app, replaced by Compasso on 2026-11-13; they fail on today's app (e.g. `00b-build-stamp`) | **Yes** (native build) |
-| `e2e-compasso.yml` | Compiles an iOS **simulator** build of the current app (Compasso) and runs `maestro/compasso/flows` | **Yes** (native build) |
-| `android-smoke.yml` | Tiny launch-and-create smoke test of the APK | No |
+| `e2e-android.yml` | Existing APK. Choose `suite=maestro` (default) or `smoke` for the short launch probe formerly in `android-smoke.yml` | No |
+| `e2e-compasso.yml` | Current iOS Maestro suite. The incompatible chat-era `e2e-ios.yml` was retired. No cached fallback | Simulator only |
+| `nav-simulator.yml` | Choose `scenario=navigation` (default) or `bottom-dock` (formerly `bottom-dock-simulator.yml`). Both require an exact source SHA and simulator authorization | Simulator only |
+| `lab-simulator.yml` | Allowlisted lab screenshots on a clean simulator | Simulator only |
+| `swift-check.yml` | Compile and test Swift packages | No |
+| `testflight-existing-ipa.yml` | Upload a previously signed IPA without rebuilding | Yes |
+| `quality-static.yml` / `pr-quality.yml` | Validate public tooling and PR evidence | No |
 | `quality.yml` | Typecheck, lint and tests of the private source (no native build); the log shows only counts and failing names | No |
 
 Helper: `tools/ci.sh` (REST only; `gh workflow run` does not work in Claude Code cloud sessions).
 Maestro flows: `maestro/flows/NN-*.yaml`, runner `maestro/run.sh`, Android harness `maestro/android-e2e.sh`.
-Screenshots of the latest E2E are force-pushed to branches `screens-android` and `screens-ios` of this repo.
+Download encrypted Maestro evidence from the specific run. See [SECURE_QA_ARTIFACTS.md](SECURE_QA_ARTIFACTS.md).
 
 The private repo no longer keeps an agent runbook (`docs/agents/` was removed); this README and `tools/ci.sh` are the operating guide.
 
 For tester OTA updates, choose `channel=testers` and the installed binary's `native_baseline`
-(currently `16`, the workflow default). The `testers` channel uses the EAS `production`
+(select it explicitly, as `select-baseline` will fail). The `testers` channel uses the EAS `production`
 environment; it does not publish to the `production` channel. Publishing an OTA never compiles a native binary.
 
 ## Flows 16–25 (the 2026-10-07 branch)

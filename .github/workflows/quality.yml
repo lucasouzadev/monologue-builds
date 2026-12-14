@@ -1,4 +1,4 @@
-name: Quality (typecheck, lint, tests)
+name: Quality · App
 run-name: Quality @ ${{ inputs.source_ref || 'main' }}
 
 # The private repository ran these checks itself until its Actions quota ran out (2026-10-14). Public
