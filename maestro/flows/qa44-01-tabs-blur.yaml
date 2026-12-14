@@ -1,0 +1,35 @@
+# QA 44 round 2 — tab icons (one lit tab, UI thread), bottom blur on Hoje/Cartas/Marcadores, Marcadores without the drawer toggle.
+# Synthetic: a clean install, no data. Screenshots are for the owner's review of THIS round only (see the workflow's plain_screens).
+appId: app.monologue.mobile
+---
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible: "Hoje"
+    timeout: 120000
+- waitForAnimationToEnd
+- takeScreenshot: qa44-01-hoje-rest
+- tapOn:
+    id: "compasso-tab-pages"
+- waitForAnimationToEnd
+- takeScreenshot: qa44-02-paginas-lit-pages
+- tapOn:
+    id: "compasso-tab-letters"
+- waitForAnimationToEnd
+- takeScreenshot: qa44-03-cartas-bottom-blur
+- tapOn:
+    id: "compasso-tab-tags"
+- waitForAnimationToEnd
+- takeScreenshot: qa44-04-marcadores-bottom-blur
+# Round 2 (owner): the drawer shortcut left Marcadores' header.
+- assertNotVisible: "Abrir menu lateral.*"
+# Scrub: press Hoje, then drag the finger across the bar. Only the tab under the pill may be solid at the end.
+- tapOn:
+    id: "compasso-tab-today"
+- waitForAnimationToEnd
+- swipe:
+    start: "12%,96%"
+    end: "88%,96%"
+    duration: 1400
+- waitForAnimationToEnd
+- takeScreenshot: qa44-05-scrub-end

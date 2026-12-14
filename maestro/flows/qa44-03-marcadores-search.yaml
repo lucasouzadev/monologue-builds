@@ -1,0 +1,18 @@
+# QA 44 round 2 — Marcadores: the search field, and closing it (the search-bar curtain must not run on its own).
+appId: app.monologue.mobile
+---
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible: "Hoje"
+    timeout: 120000
+- tapOn:
+    id: "compasso-tab-tags"
+- waitForAnimationToEnd
+- tapOn: "Buscar nos marcadores"
+- inputText: "qa"
+- waitForAnimationToEnd
+- takeScreenshot: qa44-08-marcadores-search-typed
+- tapOn: "Limpar e fechar a busca"
+- waitForAnimationToEnd
+- takeScreenshot: qa44-09-marcadores-search-closed

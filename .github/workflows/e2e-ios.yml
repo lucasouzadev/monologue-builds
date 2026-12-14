@@ -54,6 +54,11 @@ on:
         type: string
         required: false
         default: ''
+      plain_screens:
+        description: "Owner waiver (QA 44 round 2, 14/12): also upload the QA 44 round 2 screens (qa44-*.png) UNENCRYPTED for 1 day. Synthetic data only; the encrypted evidence is unchanged."
+        type: boolean
+        required: false
+        default: false
       testflight_build:
         description: Optional existing iOS build number to inspect in App Store Connect (read only)
         type: string
@@ -293,6 +298,24 @@ jobs:
           tar -czf "$dir/visual-evidence.tgz" -C "$dir/data" .
           node builds/tools/encrypt-visual-evidence.mjs "$dir/visual-evidence.tgz" "$GITHUB_WORKSPACE/visual-evidence.tgz.enc"
           rm -rf "$dir"
+      # QA 44 round 2 (owner waiver): only when plain_screens is on, and only the qa44-*.png of this round, for one day.
+      - name: Stage the QA 44 round 2 screens (plain, opt-in)
+        if: always() && inputs.plain_screens
+        run: |
+          set -euo pipefail
+          out="$RUNNER_TEMP/qa44-plain"
+          mkdir -p "$out"
+          find "$HOME/.maestro/tests" builds/maestro/shots -type f -name 'qa44-*.png' -exec cp -- {} "$out/" \; 2>/dev/null || true
+          ls "$out" | wc -l
+      - name: Publish the QA 44 round 2 screens (plain, 1 day)
+        if: always() && inputs.plain_screens
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: monologue-qa44-plain-${{ github.run_id }}
+          path: ${{ runner.temp }}/qa44-plain
+          retention-days: 1
+          if-no-files-found: ignore
+
       - name: Publish encrypted visual evidence only
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
