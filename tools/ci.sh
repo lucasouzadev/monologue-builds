@@ -5,6 +5,7 @@
 #   tools/ci.sh ota [android|ios|all] [source_ref] [message]   publish a JS/asset-only OTA to channel "development"
 #   tools/ci.sh stage [source_ref] [message]                    STAGING OTA (channel preview) — validate here BEFORE publishing to development
 #   tools/ci.sh e2e-android [build_run_id]                      Maestro on an Android emulator (APK from a build.yml run)
+#   tools/ci.sh lab-to-chat <lab_run_id> [private_clone]           Copies that run's lab screens to a private branch (1 day) and downloads them for the chat
 #   tools/ci.sh e2e-compasso [source_ref]                       Maestro E2E of the CURRENT app (Compasso) on an iOS simulator (compiles a SIMULATOR build)
 #   tools/ci.sh lab [source_ref] [fixture|all]                  lab screenshots on an iOS simulator (one SIMULATOR build, every screen; plaintext, 1 day)
 #   tools/ci.sh lab-shots <run_id> [dir]                        download the lab screenshots of a run (plaintext lab exception only)
@@ -64,6 +65,19 @@ case "$cmd" in
     art=$(gh api "repos/$REPO/actions/runs/$run/artifacts" --jq '.artifacts[] | select(.name | startswith("monologue-lab-screens-")) | .id' | head -1)
     test -n "$art" || { echo "no lab screens artifact on run $run (expired after 1 day?)" >&2; exit 1; }
     gh api "repos/$REPO/actions/artifacts/$art/zip" > "$dir/screens.zip" && (cd "$dir" && unzip -oq screens.zip && rm screens.zip)
+    ls "$dir" ;;
+  lab-to-chat)
+    # The agents' network cannot download Actions artifacts. A push of qa-shots/<run> to the PRIVATE app repo starts its
+    # qa-shots-relay.yml, which copies only lab-*.png of that lab-simulator run there for one day; the API can read them.
+    run="${1:?lab run id}"; src="${2:-../monologue}"; dir="lab-shots-$run"; app=lucasouzadev/monologue
+    git -C "$src" fetch -q origin main && git -C "$src" push -q --force origin "origin/main:refs/heads/qa-shots/$run"
+    for _ in $(seq 1 30); do
+      sleep 10
+      names=$(gh api "repos/$app/contents/shots?ref=qa-shots/$run" --jq '.[].name' 2>/dev/null) && [ -n "$names" ] && break
+    done
+    test -n "${names:-}" || { echo "relay did not finish; see the Actions tab of $app" >&2; exit 1; }
+    mkdir -p "$dir"
+    for n in $names; do gh api -H 'Accept: application/vnd.github.raw' "repos/$app/contents/shots/$n?ref=qa-shots/$run" > "$dir/$n"; done
     ls "$dir" ;;
   e2e-ios|e2e-ios-cached)
     echo "Retired legacy iOS suite. Use tools/ci.sh e2e-compasso for a new simulator build." >&2
