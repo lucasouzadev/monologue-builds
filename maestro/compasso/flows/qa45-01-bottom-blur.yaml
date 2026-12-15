@@ -37,3 +37,6 @@ appId: app.monologue.mobile
 - inputText: "QA 45 teste"
 - waitForAnimationToEnd
 - takeScreenshot: qa45-03-compose-aberto
+# The illustration of the empty Hoje stays on screen with the compose open.
+- assertVisible:
+    id: "compasso-today-empty"
