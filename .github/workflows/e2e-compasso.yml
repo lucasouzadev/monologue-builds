@@ -122,13 +122,63 @@ jobs:
         with:
           path: ${{ runner.temp }}/sim/Compasso.tar.gz
           key: sim-compasso-${{ inputs.channel }}-${{ steps.source.outputs.sha }}
-      - name: Compile the app for the iOS simulator (EAS --local, no signing)
+      # xcodebuild directly, no `eas build` wrapper (owner, 2026-12-15): a log that shows the real error, and a retry that only
+      # redoes what failed. The Xcode project comes from Expo prebuild on this runner, or from apps/mobile/ios when the source
+      # commit has one. What `eas build` did around xcodebuild is done here by hand: the EAS environment's EXPO_PUBLIC_* values,
+      # pod install, and the update channel in Expo.plist.
+      - name: Compile the app for the iOS simulator (prebuild + xcodebuild, no signing)
         id: compile
         if: steps.simcache.outputs.cache-hit != 'true'
         working-directory: src/apps/mobile
+        env:
+          EAS_ENVIRONMENT: ${{ inputs.channel }}
+          UPDATES_CHANNEL: ${{ inputs.channel }}
         run: |
+          set -euo pipefail
+          # Public config only (EXPO_PUBLIC_*), written to a file on this runner and never printed.
+          eas env:pull --environment "$EAS_ENVIRONMENT" --path .env.local --non-interactive >/dev/null
+          if [ -d ios ]; then
+            echo 'Xcode project: apps/mobile/ios from the source commit'
+          else
+            echo '::group::Expo prebuild (generates apps/mobile/ios on this runner)'
+            npx expo prebuild --platform ios --no-install
+            echo '::endgroup::'
+          fi
+          echo '::group::pod install'
+          (cd ios && pod install)
+          echo '::endgroup::'
+          plist=$(find ios -maxdepth 3 -name Expo.plist -not -path '*/Pods/*' | head -1)
+          if [ -n "$plist" ]; then
+            /usr/libexec/PlistBuddy -c 'Delete :EXUpdatesRequestHeaders' "$plist" 2>/dev/null || true
+            /usr/libexec/PlistBuddy -c 'Add :EXUpdatesRequestHeaders dict' \
+              -c "Add :EXUpdatesRequestHeaders:expo-channel-name string $UPDATES_CHANNEL" "$plist"
+          fi
+          ws=$(ls -d ios/*.xcworkspace | head -1)
+          scheme=$(basename "$ws" .xcworkspace)
+          log="$RUNNER_TEMP/xcodebuild.log"
+          build() {
+            xcodebuild -workspace "$ws" -scheme "$scheme" -configuration Release -sdk iphonesimulator \
+              -destination 'generic/platform=iOS Simulator' -derivedDataPath "$RUNNER_TEMP/dd" CODE_SIGNING_ALLOWED=NO build \
+              > "$log" 2>&1
+          }
+          show_errors() { grep -E 'error:|\*\* BUILD|Scanning for' "$log" | tail -n 40 || true; }
+          started=$(date +%s)
+          if ! build; then
+            show_errors
+            # The Expo modules scan inside the build can run out of time on a busy runner (run 49443720470). The rest of the
+            # build is kept in DerivedData, so this retry only redoes what is left: minutes, not another half hour.
+            if grep -qE 'ExpoModulesMacros scan-modules` timed out|Scanning for @ExpoModule classes didn.t complete' "$log"; then
+              echo '::warning::Expo modules scan ran out of time; building again (incremental).'
+              build || { show_errors; exit 1; }
+            else
+              exit 1
+            fi
+          fi
+          echo "xcodebuild: $(( ($(date +%s) - started) / 60 )) min"
+          app=$(find "$RUNNER_TEMP/dd/Build/Products/Release-iphonesimulator" -maxdepth 1 -name '*.app' | head -1)
+          [ -n "$app" ] || { echo '::error::xcodebuild finished but made no .app'; exit 1; }
           mkdir -p "$RUNNER_TEMP/sim"
-          eas build --local --platform ios --profile ${{ inputs.channel == 'preview' && 'github-simulator-staging' || 'github-simulator' }} --non-interactive --output "$RUNNER_TEMP/sim/Compasso.tar.gz"
+          tar -czf "$RUNNER_TEMP/sim/Compasso.tar.gz" -C "$(dirname "$app")" "$(basename "$app")"
       - name: Save the simulator build for reruns
         if: always() && steps.simcache.outputs.cache-hit != 'true' && steps.compile.outcome == 'success'
         uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
