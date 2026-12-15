@@ -23,7 +23,10 @@ esac
 xcrun simctl get_app_container "$UDID" "$BUNDLE" >/dev/null 2>&1 || fail app "$BUNDLE is not installed; install the .app (xcrun simctl install) first"
 ok app "installed"
 
-out=$(xcrun simctl launch --terminate-running-process "$UDID" "$BUNDLE" 2>&1) || fail launch "the app did not start: $(echo "$out" | tail -1 | cut -c1-160)"
+# 90 s limit: a launch that never returns (seen on a cold simulator) must fail here, not hold the job for an hour.
+rc=0; out=$(perl -e 'alarm shift; exec @ARGV' 90 xcrun simctl launch --terminate-running-process "$UDID" "$BUNDLE" 2>&1) || rc=$?
+[ $rc -eq 142 ] && fail launch "simctl launch did not return within 90 s; the simulator is stuck opening apps"
+[ $rc -eq 0 ] || fail launch "the app did not start: $(echo "$out" | tail -1 | cut -c1-160)"
 pid=${out##*: }
 sleep 6
 if ! kill -0 "$pid" 2>/dev/null; then fail launch "the app closed within 6 s of opening (crash at start); read the crash log before running flows"; fi

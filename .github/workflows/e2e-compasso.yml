@@ -187,17 +187,29 @@ jobs:
           key: ${{ steps.simcache.outputs.cache-primary-key }}
       - name: Boot a simulator and install the app
         id: simulator
+        # Every simctl call below has its own limit, so a hung simulator fails here in minutes with the call that hung,
+        # instead of holding the job until its 120 min limit (run 49494794663 sat in this step for over 17 min).
+        timeout-minutes: 20
         run: |
+          limit() { local s=$1 what=$2; shift 2; local rc=0; perl -e 'alarm shift; exec @ARGV' "$s" "$@" || rc=$?; [ $rc -eq 142 ] && echo "::error::$what took more than $s s; the simulator hung there"; return $rc; }
           tar -xzf "$RUNNER_TEMP/sim/Compasso.tar.gz" -C "$RUNNER_TEMP/sim"
           APP=$(find "$RUNNER_TEMP/sim" -maxdepth 2 -name '*.app' | head -1)
           echo "app: $APP"
           UDID=$(xcrun simctl list devices available -j | python3 -c "import json,sys; d=json.load(sys.stdin)['devices']; c=[x for k,v in d.items() if 'iOS' in k for x in v if 'iPhone' in x['name'] and x['isAvailable']]; print((c[-1] if c else {})['udid'])")
           echo "udid: $UDID"
-          xcrun simctl boot "$UDID"
-          xcrun simctl bootstatus "$UDID" -b
           # The flows use the app's Portuguese texts; the app follows the device language, so the simulator must be pt-BR.
+          # Writing the language before the first boot saves the reboot that sim-language.sh would otherwise do.
+          prefs="$HOME/Library/Developer/CoreSimulator/Devices/$UDID/data/Library/Preferences/.GlobalPreferences"
+          mkdir -p "$(dirname "$prefs")"
+          defaults write "$prefs" AppleLanguages -array pt-BR || true
+          defaults write "$prefs" AppleLocale -string pt_BR || true
+          started=$(date +%s)
+          limit 180 "simctl boot" xcrun simctl boot "$UDID"
+          limit 400 "simctl bootstatus" xcrun simctl bootstatus "$UDID" -b
+          echo "Booted in $(( $(date +%s) - started )) s"
           bash builds/tools/sim-language.sh "$UDID"
-          xcrun simctl install "$UDID" "$APP"
+          limit 300 "simctl install" xcrun simctl install "$UDID" "$APP"
+          echo "Simulator ready in $(( $(date +%s) - started )) s"
           # Seconds, before minutes of flows: booted, pt-BR, installed, opens and stays up. A failure stops here with one line
           # saying what to fix, instead of every flow failing for the same reason. The app is reinstalled clean afterwards.
           bash builds/tools/sim-preflight.sh "$UDID" app.monologue.mobile "$APP"
