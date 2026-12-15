@@ -11,10 +11,14 @@ for (const platform of ['android', 'compasso']) {
     `Evidence encryption is required: ${platform}`);
   assert(workflow.includes('ARTIFACT_PASSPHRASE: ${{ secrets.M2_QA_EVIDENCE_PASSPHRASE }}'),
     `Encryption must fail closed without a GitHub secret: ${platform}`);
-  assert(!/path:\s*[^\n]*\.(?:png|jpg|mp4|log|xml)(?:\s|$)/im.test(workflow),
-    `Raw screenshot/video/log upload forbidden: ${platform}`);
+  // Owner decision 2026-12-15: e2e-compasso uploads its still screens (PNG only, one path) in plain text. Nothing else.
+  const allowed = platform === 'compasso' ? ['${{ runner.temp }}/e2e-screens/*.png'] : [];
+  const rawPaths = [...workflow.matchAll(/^\s+path:\s*(.+)$/gm)].map((m) => m[1].trim())
+    .filter((v) => /\.(?:png|jpe?g|mp4|log|xml|txt|ips|crash)$|\*/i.test(v));
+  assert.deepEqual(rawPaths, allowed, `Raw screenshot/video/log upload forbidden: ${platform}`);
+  assert(!/e2e-screens[^\n]*(\.mp4|\.log|\.ips|\.crash|logcat|syslog)/i.test(workflow), `Only PNG screens in the plaintext upload: ${platform}`);
 }
-console.log('PASS: no plaintext visual artifact or public screenshot branches in E2E workflows');
+console.log('PASS: E2E workflows upload no plaintext video or log, and no public screenshot branch (compasso: PNG screens only)');
 
 // Build artifacts: authenticated encryption only, and the passphrase never on a command line (SEC-23).
 const wfDir = new URL('../.github/workflows/', import.meta.url);

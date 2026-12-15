@@ -3,7 +3,8 @@ run-name: E2E Compasso @ ${{ inputs.source_ref }}
 
 # Manual. Builds the Compasso app FOR THE SIMULATOR from the private source (no signing, no TestFlight, never an installable
 # device build) and runs the Maestro flows in maestro/compasso/flows on an iOS simulator. Each run authorises one simulator build.
-# Public workflow: only flow names and PASS/FAIL are printed; screenshots and logs are encrypted (SECURE_QA_ARTIFACTS.md).
+# Public workflow: flow names and PASS/FAIL are printed. Still screens (PNG) are uploaded unencrypted (owner, 2026-12-15: simulator
+# screens with no user data); videos, logs and crash reports stay encrypted (SECURE_QA_ARTIFACTS.md).
 on:
   workflow_dispatch:
     inputs:
@@ -259,7 +260,33 @@ jobs:
       - name: Per-flow results (names only)
         if: always()
         run: grep -hE '^(RESULT|STEP) ' "$RUNNER_TEMP"/qa-logs/compasso-*.log 2>/dev/null || echo 'No per-flow results recorded.'
-      # Public workflow: never upload plaintext UI, logs or screenshots.
+      # Owner decision 2026-12-15: the still screens of this simulator run hold no user data (clean install, test text only),
+      # so they are uploaded as plain PNG for the agent to read (through the private repo's qa-shots relay). Only PNG files,
+      # with safe names; videos, logs and crash reports stay in the encrypted evidence below.
+      - name: Collect the still screens (PNG only)
+        if: always()
+        run: |
+          out="$RUNNER_TEMP/e2e-screens"
+          mkdir -p "$out"
+          { find builds/maestro/shots -type f -name '*.png' -print0 2>/dev/null
+            [ -d "$HOME/.maestro/tests" ] && find "$HOME/.maestro/tests" -type f -name '*.png' -print0; } |
+          while IFS= read -r -d '' f; do
+            b=$(printf '%s' "$(basename "$f" .png)" | LC_ALL=C tr -c 'A-Za-z0-9._-' '-' | sed 's/^[-.]*//' | cut -c1-100)
+            [ -n "$b" ] || b=screen
+            dest="$out/$b.png"; i=2
+            while [ -e "$dest" ]; do dest="$out/$b-$i.png"; i=$((i + 1)); done
+            cp -- "$f" "$dest"
+          done
+          echo "Still screens: $(find "$out" -name '*.png' | wc -l | tr -d ' ')"
+      - name: Publish the still screens (PNG only)
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: compasso-ios-screens-${{ github.run_id }}
+          path: ${{ runner.temp }}/e2e-screens/*.png
+          if-no-files-found: warn
+          retention-days: 7
+      # Public workflow: videos, logs and crash reports are never uploaded in plain text.
       - name: Encrypt all visual QA and diagnostics before upload
         if: always()
         env:

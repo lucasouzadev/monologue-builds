@@ -2,6 +2,8 @@
 
 This repository is PUBLIC. Workflow logs, public branches and published artifacts may be visible to anyone. User notes, draft text, images, tokens, credentials, database exports, raw logcat/syslog and plaintext screenshots must never be published here.
 
+Two owner exceptions for still screens of a fresh simulator with no user data: `lab-simulator.yml` (2026-12-06, synthetic fixtures, 1 day) and `e2e-compasso.yml` (2026-12-15, PNG screens of the Maestro flows, 7 days, artifact `compasso-ios-screens-<run>`). Videos, logs and crash reports of e2e runs stay encrypted as below. `tools/check-public-e2e-privacy.mjs` enforces both.
+
 ## Changes in this PR
 1. The Android and iOS Maestro workflows **no longer push screenshots to public `screens-*` branches**.
 2. The scripts still create screenshots and Maestro diagnostics on their ephemeral runner, for quality analysis.
