@@ -144,7 +144,7 @@ jobs:
       # One Maestro version for every run: a new release can change how the driver starts or how a selector matches.
       - name: Install Maestro (fixed version)
         env:
-          MAESTRO_VERSION: ${{ vars.MAESTRO_VERSION }}
+          MAESTRO_VERSION: ${{ vars.MAESTRO_VERSION || '2.14.0' }}  # passed run 49433167726; the repo variable overrides it
         run: |
           curl -Ls "https://get.maestro.mobile.dev" | bash
           echo "Maestro $("$HOME/.maestro/bin/maestro" --version 2>/dev/null | tail -1)"
