@@ -1,0 +1,42 @@
+# Owner QA 15/12 — the bottom blur: the empty Hoje at rest, Cartas, and the compose open with text.
+# Synthetic: a clean install, no data. Plain PNG screens for the owner's review.
+appId: app.monologue.mobile
+---
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible:
+      id: "compasso-tab-today"
+    timeout: 120000
+- extendedWaitUntil:
+    visible:
+      id: "compasso-today-empty"
+    timeout: 20000
+- waitForAnimationToEnd
+- takeScreenshot: qa45-01-hoje-vazia
+- tapOn:
+    id: "compasso-tab-letters"
+- extendedWaitUntil:
+    visible:
+      id: "compasso-letters"
+    timeout: 10000
+- waitForAnimationToEnd
+- takeScreenshot: qa45-02-cartas
+- tapOn:
+    id: "compasso-tab-today"
+- extendedWaitUntil:
+    visible:
+      id: "compasso-today-empty"
+    timeout: 10000
+- waitForAnimationToEnd
+- tapOn: "Expandir compositor"
+- extendedWaitUntil:
+    visible: "Texto da entrada"
+    timeout: 10000
+- tapOn: "Texto da entrada"
+- inputText: "QA 45 teste"
+- waitForAnimationToEnd
+- takeScreenshot: qa45-03-compose-aberto
+# The illustration of the empty Hoje stays on screen with the compose open.
+- assertVisible:
+    id: "compasso-today-empty"
