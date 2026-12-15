@@ -11,4 +11,8 @@ xcrun simctl boot "$udid"
 xcrun simctl bootstatus "$udid" -b >/dev/null
 lang=$(xcrun simctl spawn "$udid" defaults read -g AppleLanguages 2>/dev/null | tr -d ' \n()"')
 echo "Simulator language: ${lang:-unknown}"
+# A fresh reboot answers bootstatus before it can open apps: the first `simctl launch` then hung for 90 s (lab run 49421455048).
+# Open and close a system app once, with a time limit, so the next launch is the app's own and starts at once.
+perl -e 'alarm shift; exec @ARGV' 120 xcrun simctl launch "$udid" com.apple.Preferences >/dev/null 2>&1 || echo "Warm-up launch slow (continuing)"
+xcrun simctl terminate "$udid" com.apple.Preferences >/dev/null 2>&1 || true
 case "$lang" in pt-BR*) ;; *) echo "The simulator did not take pt-BR; the flows' texts would not match."; exit 1 ;; esac
