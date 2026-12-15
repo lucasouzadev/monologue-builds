@@ -1,3 +1,4 @@
+# only-when-named: needs the perf-probe build (EXPO_PUBLIC_COMPASSO_PERF_PROBE=1); skipped unless listed in `only`.
 # QA 39 (owner, 2026-12-12): how many times does each screen RENDER while the owner types, switches tabs and scrolls?
 # Measurement build only (EXPO_PUBLIC_COMPASSO_PERF_PROBE=1 on a probe branch; never in the owner's builds). The app shows
 # render counters (names and numbers only) and tapping the box resets them; each screenshot is read, never uploaded raw.

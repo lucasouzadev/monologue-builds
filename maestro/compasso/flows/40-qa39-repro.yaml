@@ -1,3 +1,4 @@
+# diagnostic: screenshots/measurements only; the run reports EVIDENCE, never PASS.
 # QA build 39 (owner, 2026-12-12): BEFORE/AFTER screens for the ten causes, on the installed app, synthetic data only.
 # Diagnostic flow: each screenshot is the evidence; the flow only fails when the app cannot be driven at all.
 # Screens (all encrypted with the rest of the evidence): tray with the keyboard up (3), Today dock over content (1),

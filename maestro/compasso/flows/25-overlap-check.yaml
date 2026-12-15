@@ -56,3 +56,4 @@ appId: app.monologue.mobile
 - tapOn: "Sair da seleção de texto"
 - waitForAnimationToEnd
 - takeScreenshot: 25-after-select
+- assertNotVisible: "Sair da seleção de texto"

@@ -1,3 +1,4 @@
+# diagnostic: screenshots/measurements only; the run reports EVIDENCE, never PASS.
 # Favoritar / Desfavoritar must not make the bubble vanish for a frame (owner QA 2026-11-22, seen at 60 fps: the whole bubble
 # disappears for one frame ~0.15 s after the menu closes). The flow only records; the workflow's frame measurement step reads
 # the recording (counts and times, nothing uploaded in plain text) and the verdict is the number of BLINK lines for this clip.

@@ -1,3 +1,4 @@
+# diagnostic: screenshots/measurements only; the run reports EVIDENCE, never PASS.
 # QA build 39 cause 3 (owner, 2026-12-13): the "+" tray must stay glued to the "+" with the keyboard UP, in a fixed order with
 # a rule between the capture group and the rest. Then "Fotos" must open the system photo sheet. Synthetic data only.
 appId: app.monologue.mobile

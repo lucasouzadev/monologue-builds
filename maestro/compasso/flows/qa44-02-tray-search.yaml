@@ -1,0 +1,22 @@
+# QA 44 round 2 — the attachment tray stays above the docked keyboard; search (Hoje) and its keyboard.
+appId: app.monologue.mobile
+---
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible: "Expandir compositor"
+    timeout: 120000
+- tapOn: "Expandir compositor"
+- waitForAnimationToEnd
+- tapOn: "Texto da entrada"
+- inputText: "QA 44 teste"
+- waitForAnimationToEnd
+- tapOn: "Abrir anexos"
+- waitForAnimationToEnd
+- takeScreenshot: qa44-06-tray-over-keyboard
+- tapOn: "Buscar no diário"
+- extendedWaitUntil:
+    visible: "Texto para buscar"
+    timeout: 15000
+- waitForAnimationToEnd
+- takeScreenshot: qa44-07-search-open

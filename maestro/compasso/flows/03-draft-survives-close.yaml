@@ -3,7 +3,8 @@ appId: app.monologue.mobile
 ---
 - launchApp
 - extendedWaitUntil:
-    visible: "Hoje"
+    visible:
+      id: "compasso-tab-today"
     timeout: 30000
 - tapOn: "Expandir compositor"
 - extendedWaitUntil:
@@ -19,3 +20,4 @@ appId: app.monologue.mobile
     timeout: 30000
 - takeScreenshot: 03-draft-restored
 - eraseText: 30
+- assertNotVisible: "Rascunho E2E"

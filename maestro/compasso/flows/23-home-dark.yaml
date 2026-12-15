@@ -1,10 +1,12 @@
+# diagnostic: screenshots/measurements only; the run reports EVIDENCE, never PASS.
 # The home in dark mode (the owner's appearance): Configurações > Aparência > Escuro, then the page, the menu and the
 # focus mode. Screenshots only.
 appId: app.monologue.mobile
 ---
 - launchApp
 - extendedWaitUntil:
-    visible: "Hoje"
+    visible:
+      id: "compasso-tab-today"
     timeout: 60000
 - tapOn: "Abrir menu lateral"
 - waitForAnimationToEnd

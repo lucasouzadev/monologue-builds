@@ -157,6 +157,8 @@ jobs:
           UDID=$(xcrun simctl create "Lab QA" "$DEVTYPE" "$RUNTIME")
           xcrun simctl boot "$UDID"
           perl -e 'alarm shift; exec @ARGV' 420 xcrun simctl bootstatus "$UDID" -b
+          # The app follows the device language; the owner reads it in Portuguese (Brazil).
+          bash builds/tools/sim-language.sh "$UDID"
           # A steady status bar, so two runs differ only where the app does.
           xcrun simctl status_bar "$UDID" override --time 9:41 --batteryState charged --batteryLevel 100 --cellularBars 4 --wifiBars 3 || true
           { echo "SIM_UDID=$UDID"; echo "SIM_APP=$APP"; } >> "$GITHUB_ENV"

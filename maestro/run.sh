@@ -30,6 +30,8 @@ export MAESTRO_EXPECTED_UPDATE_ID="${EXPECTED_UPDATE_ID:-}"
 for flow in *.yaml; do
   # FLOW_ONLY="00-warm-update 00b-build-stamp 28-sheet-visuals": a verification subset (the staging gate runs this first, then the full suite).
   if [ -n "${FLOW_ONLY:-}" ] && ! echo " $FLOW_ONLY " | grep -q " ${flow%.yaml} "; then continue; fi
+  # "# only-when-named" in a flow's first lines: it needs a special build (a measurement probe), so it runs only when `only` names it.
+  if [ -z "${FLOW_ONLY:-}" ] && head -6 "$flow" | grep -q '^# only-when-named'; then echo "SKIP $flow (only when named)"; continue; fi
   # A flow can say which platform it needs in its first lines: "# platform: android" is skipped on the iOS simulator (no camera, no Android intents).
   if head -8 "$flow" | grep -q '^# platform: android' && command -v xcrun >/dev/null && [ -n "${1:-}" ]; then echo "SKIP $flow (android only)"; continue; fi
   echo; echo "=== $flow ($(date +%H:%M:%S)) ==="
@@ -58,7 +60,9 @@ for flow in *.yaml; do
       [ "$flow_result" -eq 0 ] && break
     done
   fi
-  if [ "$flow_result" -eq 0 ]; then echo "RESULT $flow: PASS"; else
+  # A "# diagnostic" flow only collects screenshots or numbers: it never reports PASS, so nobody reads it as a checked result.
+  if [ "$flow_result" -eq 0 ] && head -6 "$flow" | grep -q '^# diagnostic'; then echo "RESULT $flow: EVIDENCE (prints only, nothing asserted)";
+  elif [ "$flow_result" -eq 0 ]; then echo "RESULT $flow: PASS"; else
     echo "RESULT $flow: FAIL"; status=1
     # Content-free reason: only Maestro's own failure line, which names the selector from this public flow file (never app text or screens).
     grep -oE "(Assertion is false|Element not found)[^|]{0,140}" "$SH/.last-flow.log" 2>/dev/null | head -1 | sed "s/^/STEP $flow: /"

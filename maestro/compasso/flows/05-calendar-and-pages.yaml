@@ -1,9 +1,10 @@
-# The calendar (it lives in the side menu now) and the pages preview open and close.
+# The calendar (it lives in the side menu now) opens, and the Páginas tab opens and returns to Hoje.
 appId: app.monologue.mobile
 ---
 - launchApp
 - extendedWaitUntil:
-    visible: "Hoje"
+    visible:
+      id: "compasso-tab-today"
     timeout: 30000
 - tapOn: "Abrir menu lateral"
 - extendedWaitUntil:
@@ -16,12 +17,20 @@ appId: app.monologue.mobile
 - takeScreenshot: 05-calendar
 - launchApp
 - extendedWaitUntil:
-    visible: "Hoje"
+    visible:
+      id: "compasso-tab-today"
     timeout: 30000
-- tapOn: "Abrir páginas do diário"
+# Páginas is a tab (no overlay to close): open it by id, then come back to Hoje.
+- tapOn:
+    id: "compasso-tab-pages"
+# The pages shell shows only while the tab mounts; the selected tab is what stays.
 - extendedWaitUntil:
-    visible: "Páginas"
+    visible:
+      id: "compasso-tab-pages"
+      selected: true
     timeout: 10000
 - takeScreenshot: 05-pages
-- tapOn: "Fechar páginas"
-- assertVisible: "Hoje"
+- tapOn:
+    id: "compasso-tab-today"
+- assertVisible:
+    id: "compasso-tab-today"

@@ -37,6 +37,13 @@ appId: app.monologue.mobile
 - waitForAnimationToEnd
 - takeScreenshot: 26-task-after
 # D4: a reaction on a short bubble keeps its pin whole.
+# "Oi" sits above the task after the steps before, so bring it back on screen first.
+- scrollUntilVisible:
+    element:
+      text: "Oi"
+    direction: UP
+    timeout: 20000
+    waitToSettleTimeoutMs: 500
 - longPressOn:
     text: "Oi"
     index: 0
@@ -45,6 +52,13 @@ appId: app.monologue.mobile
 - waitForAnimationToEnd
 - takeScreenshot: 26-reacted
 # D3: delete only the message that starts the thought; its reply stays.
+# "Oi" sits above the task after the steps before, so bring it back on screen first.
+- scrollUntilVisible:
+    element:
+      text: "Oi"
+    direction: UP
+    timeout: 20000
+    waitToSettleTimeoutMs: 500
 - longPressOn:
     text: "Oi"
     index: 0
@@ -52,6 +66,7 @@ appId: app.monologue.mobile
 - tapOn: "Excluir"
 - waitForAnimationToEnd
 - takeScreenshot: 26-delete-section
-- tapOn: "Só esta mensagem"
+- tapOn: "Só esta entrada"
 - waitForAnimationToEnd
 - takeScreenshot: 26-deleted-start
+- assertNotVisible: "Só esta entrada"
