@@ -7,5 +7,11 @@ appId: app.monologue.mobile
     visible:
       id: "compasso-tab-today"
     timeout: 60000
-- assertVisible: "Compasso"
+# The app name is no longer on screen (CFBundleDisplayName is "Monologue"); check the real result by id instead:
+# Hoje is the open tab and today is empty on a clean install.
+- assertVisible:
+    id: "compasso-tab-today"
+    selected: true
+- assertVisible:
+    id: "compasso-today-empty"
 - takeScreenshot: 00-launch
