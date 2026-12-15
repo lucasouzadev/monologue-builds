@@ -73,10 +73,25 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           path: builds
+      # A wrong ref used to fail 30 s into the private checkout with a bare git error (run 49460099248: a 42-character "SHA").
+      # Resolve it first, by API, to the one commit it names, and say plainly when it names none.
+      - name: Find the commit that source_ref names in the private repo
+        id: ref
+        env:
+          GH_TOKEN: ${{ secrets.SOURCE_REPO_TOKEN }}
+          REF: ${{ inputs.source_ref }}
+        run: |
+          [[ "$REF" =~ ^[A-Za-z0-9._/-]{1,200}$ ]] || { echo "::error::source_ref has characters that no branch, tag or SHA has."; exit 1; }
+          if ! sha=$(gh api "repos/lucasouzadev/monologue/commits/$REF" --jq .sha 2>/dev/null) || [[ ! "$sha" =~ ^[0-9a-f]{40}$ ]]; then
+            echo "::error::source_ref '$REF' is not a branch, tag or commit of the private repo. A SHA must be the full 40 characters or a unique prefix of them."
+            exit 1
+          fi
+          echo "source_ref $REF is commit $sha"
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           repository: lucasouzadev/monologue
-          ref: ${{ inputs.source_ref }}
+          ref: ${{ steps.ref.outputs.sha }}
           token: ${{ secrets.SOURCE_REPO_TOKEN }}
           persist-credentials: false
           path: src

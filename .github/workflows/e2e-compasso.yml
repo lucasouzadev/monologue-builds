@@ -3,7 +3,8 @@ run-name: E2E Compasso @ ${{ inputs.source_ref }}
 
 # Manual. Builds the Compasso app FOR THE SIMULATOR from the private source (no signing, no TestFlight, never an installable
 # device build) and runs the Maestro flows in maestro/compasso/flows on an iOS simulator. Each run authorises one simulator build.
-# Public workflow: only flow names and PASS/FAIL are printed; screenshots and logs are encrypted (SECURE_QA_ARTIFACTS.md).
+# Public workflow: flow names and PASS/FAIL are printed. Still screens (PNG) are uploaded unencrypted (owner, 2026-12-15: simulator
+# screens with no user data); videos, logs and crash reports stay encrypted (SECURE_QA_ARTIFACTS.md).
 on:
   workflow_dispatch:
     inputs:
@@ -54,10 +55,25 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           path: builds
+      # A wrong ref used to fail 30 s into the private checkout with a bare git error (run 49460099248: a 42-character "SHA").
+      # Resolve it first, by API, to the one commit it names, and say plainly when it names none.
+      - name: Find the commit that source_ref names in the private repo
+        id: ref
+        env:
+          GH_TOKEN: ${{ secrets.SOURCE_REPO_TOKEN }}
+          REF: ${{ inputs.source_ref }}
+        run: |
+          [[ "$REF" =~ ^[A-Za-z0-9._/-]{1,200}$ ]] || { echo "::error::source_ref has characters that no branch, tag or SHA has."; exit 1; }
+          if ! sha=$(gh api "repos/lucasouzadev/monologue/commits/$REF" --jq .sha 2>/dev/null) || [[ ! "$sha" =~ ^[0-9a-f]{40}$ ]]; then
+            echo "::error::source_ref '$REF' is not a branch, tag or commit of the private repo. A SHA must be the full 40 characters or a unique prefix of them."
+            exit 1
+          fi
+          echo "source_ref $REF is commit $sha"
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           repository: lucasouzadev/monologue
-          ref: ${{ inputs.source_ref }}
+          ref: ${{ steps.ref.outputs.sha }}
           token: ${{ secrets.SOURCE_REPO_TOKEN }}
           persist-credentials: false
           path: src
@@ -107,13 +123,63 @@ jobs:
         with:
           path: ${{ runner.temp }}/sim/Compasso.tar.gz
           key: sim-compasso-${{ inputs.channel }}-${{ steps.source.outputs.sha }}
-      - name: Compile the app for the iOS simulator (EAS --local, no signing)
+      # xcodebuild directly, no `eas build` wrapper (owner, 2026-12-15): a log that shows the real error, and a retry that only
+      # redoes what failed. The Xcode project comes from Expo prebuild on this runner, or from apps/mobile/ios when the source
+      # commit has one. What `eas build` did around xcodebuild is done here by hand: the EAS environment's EXPO_PUBLIC_* values,
+      # pod install, and the update channel in Expo.plist.
+      - name: Compile the app for the iOS simulator (prebuild + xcodebuild, no signing)
         id: compile
         if: steps.simcache.outputs.cache-hit != 'true'
         working-directory: src/apps/mobile
+        env:
+          EAS_ENVIRONMENT: ${{ inputs.channel }}
+          UPDATES_CHANNEL: ${{ inputs.channel }}
         run: |
+          set -euo pipefail
+          # Public config only (EXPO_PUBLIC_*), written to a file on this runner and never printed.
+          eas env:pull --environment "$EAS_ENVIRONMENT" --path .env.local --non-interactive >/dev/null
+          if [ -d ios ]; then
+            echo 'Xcode project: apps/mobile/ios from the source commit'
+          else
+            echo '::group::Expo prebuild (generates apps/mobile/ios on this runner)'
+            npx expo prebuild --platform ios --no-install
+            echo '::endgroup::'
+          fi
+          echo '::group::pod install'
+          (cd ios && pod install)
+          echo '::endgroup::'
+          plist=$(find ios -maxdepth 3 -name Expo.plist -not -path '*/Pods/*' | head -1)
+          if [ -n "$plist" ]; then
+            /usr/libexec/PlistBuddy -c 'Delete :EXUpdatesRequestHeaders' "$plist" 2>/dev/null || true
+            /usr/libexec/PlistBuddy -c 'Add :EXUpdatesRequestHeaders dict' \
+              -c "Add :EXUpdatesRequestHeaders:expo-channel-name string $UPDATES_CHANNEL" "$plist"
+          fi
+          ws=$(ls -d ios/*.xcworkspace | head -1)
+          scheme=$(basename "$ws" .xcworkspace)
+          log="$RUNNER_TEMP/xcodebuild.log"
+          build() {
+            xcodebuild -workspace "$ws" -scheme "$scheme" -configuration Release -sdk iphonesimulator \
+              -destination 'generic/platform=iOS Simulator' -derivedDataPath "$RUNNER_TEMP/dd" CODE_SIGNING_ALLOWED=NO build \
+              > "$log" 2>&1
+          }
+          show_errors() { grep -E 'error:|\*\* BUILD|Scanning for' "$log" | tail -n 40 || true; }
+          started=$(date +%s)
+          if ! build; then
+            show_errors
+            # The Expo modules scan inside the build can run out of time on a busy runner (run 49443720470). The rest of the
+            # build is kept in DerivedData, so this retry only redoes what is left: minutes, not another half hour.
+            if grep -qE 'ExpoModulesMacros scan-modules` timed out|Scanning for @ExpoModule classes didn.t complete' "$log"; then
+              echo '::warning::Expo modules scan ran out of time; building again (incremental).'
+              build || { show_errors; exit 1; }
+            else
+              exit 1
+            fi
+          fi
+          echo "xcodebuild: $(( ($(date +%s) - started) / 60 )) min"
+          app=$(find "$RUNNER_TEMP/dd/Build/Products/Release-iphonesimulator" -maxdepth 1 -name '*.app' | head -1)
+          [ -n "$app" ] || { echo '::error::xcodebuild finished but made no .app'; exit 1; }
           mkdir -p "$RUNNER_TEMP/sim"
-          eas build --local --platform ios --profile ${{ inputs.channel == 'preview' && 'github-simulator-staging' || 'github-simulator' }} --non-interactive --output "$RUNNER_TEMP/sim/Compasso.tar.gz"
+          tar -czf "$RUNNER_TEMP/sim/Compasso.tar.gz" -C "$(dirname "$app")" "$(basename "$app")"
       - name: Save the simulator build for reruns
         if: always() && steps.simcache.outputs.cache-hit != 'true' && steps.compile.outcome == 'success'
         uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
@@ -122,17 +188,29 @@ jobs:
           key: ${{ steps.simcache.outputs.cache-primary-key }}
       - name: Boot a simulator and install the app
         id: simulator
+        # Every simctl call below has its own limit, so a hung simulator fails here in minutes with the call that hung,
+        # instead of holding the job until its 120 min limit (run 49494794663 sat in this step for over 17 min).
+        timeout-minutes: 20
         run: |
+          limit() { local s=$1 what=$2; shift 2; local rc=0; perl -e 'alarm shift; exec @ARGV' "$s" "$@" || rc=$?; [ $rc -eq 142 ] && echo "::error::$what took more than $s s; the simulator hung there"; return $rc; }
           tar -xzf "$RUNNER_TEMP/sim/Compasso.tar.gz" -C "$RUNNER_TEMP/sim"
           APP=$(find "$RUNNER_TEMP/sim" -maxdepth 2 -name '*.app' | head -1)
           echo "app: $APP"
           UDID=$(xcrun simctl list devices available -j | python3 -c "import json,sys; d=json.load(sys.stdin)['devices']; c=[x for k,v in d.items() if 'iOS' in k for x in v if 'iPhone' in x['name'] and x['isAvailable']]; print((c[-1] if c else {})['udid'])")
           echo "udid: $UDID"
-          xcrun simctl boot "$UDID"
-          xcrun simctl bootstatus "$UDID" -b
           # The flows use the app's Portuguese texts; the app follows the device language, so the simulator must be pt-BR.
+          # Writing the language before the first boot saves the reboot that sim-language.sh would otherwise do.
+          prefs="$HOME/Library/Developer/CoreSimulator/Devices/$UDID/data/Library/Preferences/.GlobalPreferences"
+          mkdir -p "$(dirname "$prefs")"
+          defaults write "$prefs" AppleLanguages -array pt-BR || true
+          defaults write "$prefs" AppleLocale -string pt_BR || true
+          started=$(date +%s)
+          limit 180 "simctl boot" xcrun simctl boot "$UDID"
+          limit 400 "simctl bootstatus" xcrun simctl bootstatus "$UDID" -b
+          echo "Booted in $(( $(date +%s) - started )) s"
           bash builds/tools/sim-language.sh "$UDID"
-          xcrun simctl install "$UDID" "$APP"
+          limit 300 "simctl install" xcrun simctl install "$UDID" "$APP"
+          echo "Simulator ready in $(( $(date +%s) - started )) s"
           # Seconds, before minutes of flows: booted, pt-BR, installed, opens and stays up. A failure stops here with one line
           # saying what to fix, instead of every flow failing for the same reason. The app is reinstalled clean afterwards.
           bash builds/tools/sim-preflight.sh "$UDID" app.monologue.mobile "$APP"
@@ -182,7 +260,33 @@ jobs:
       - name: Per-flow results (names only)
         if: always()
         run: grep -hE '^(RESULT|STEP) ' "$RUNNER_TEMP"/qa-logs/compasso-*.log 2>/dev/null || echo 'No per-flow results recorded.'
-      # Public workflow: never upload plaintext UI, logs or screenshots.
+      # Owner decision 2026-12-15: the still screens of this simulator run hold no user data (clean install, test text only),
+      # so they are uploaded as plain PNG for the agent to read (through the private repo's qa-shots relay). Only PNG files,
+      # with safe names; videos, logs and crash reports stay in the encrypted evidence below.
+      - name: Collect the still screens (PNG only)
+        if: always()
+        run: |
+          out="$RUNNER_TEMP/e2e-screens"
+          mkdir -p "$out"
+          { find builds/maestro/shots -type f -name '*.png' -print0 2>/dev/null
+            [ -d "$HOME/.maestro/tests" ] && find "$HOME/.maestro/tests" -type f -name '*.png' -print0; } |
+          while IFS= read -r -d '' f; do
+            b=$(printf '%s' "$(basename "$f" .png)" | LC_ALL=C tr -c 'A-Za-z0-9._-' '-' | sed 's/^[-.]*//' | cut -c1-100)
+            [ -n "$b" ] || b=screen
+            dest="$out/$b.png"; i=2
+            while [ -e "$dest" ]; do dest="$out/$b-$i.png"; i=$((i + 1)); done
+            cp -- "$f" "$dest"
+          done
+          echo "Still screens: $(find "$out" -name '*.png' | wc -l | tr -d ' ')"
+      - name: Publish the still screens (PNG only)
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: compasso-ios-screens-${{ github.run_id }}
+          path: ${{ runner.temp }}/e2e-screens/*.png
+          if-no-files-found: warn
+          retention-days: 7
+      # Public workflow: videos, logs and crash reports are never uploaded in plain text.
       - name: Encrypt all visual QA and diagnostics before upload
         if: always()
         env:
