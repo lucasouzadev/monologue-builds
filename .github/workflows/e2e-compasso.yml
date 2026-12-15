@@ -151,6 +151,9 @@ jobs:
       - name: Run Maestro flows
         env:
           FLOW_ONLY: ${{ inputs.only }}
+          # A hosted macOS runner can take over a minute to start Maestro's iOS driver: the default limit failed 00 and 02
+          # with "iOS driver not ready in time" (run 49421397096) while the app itself was fine.
+          MAESTRO_DRIVER_STARTUP_TIMEOUT: "180000"
         run: |
           mkdir -p "$RUNNER_TEMP/qa-logs"
           if FLOWS_DIR="$PWD/builds/maestro/compasso/flows" bash builds/maestro/run.sh "$SIM_UDID" > "$RUNNER_TEMP/qa-logs/compasso-flows.log" 2>&1; then

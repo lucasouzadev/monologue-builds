@@ -13,8 +13,10 @@ appId: app.monologue.mobile
 - tapOn:
     text: "Expandir compositor"
     optional: true
-- tapOn:
-    point: "50%,86%"
+- extendedWaitUntil:
+    visible: "Texto da entrada"
+    timeout: 10000
+- tapOn: "Texto da entrada"
 - inputText: "[ ] leite"
 - pressKey: Enter
 - inputText: "pao"
@@ -34,8 +36,10 @@ appId: app.monologue.mobile
 - tapOn:
     text: "Expandir compositor"
     optional: true
-- tapOn:
-    point: "50%,86%"
+- extendedWaitUntil:
+    visible: "Texto da entrada"
+    timeout: 10000
+- tapOn: "Texto da entrada"
 - inputText: "teste"
 - longPressOn:
     text: "Texto da entrada"

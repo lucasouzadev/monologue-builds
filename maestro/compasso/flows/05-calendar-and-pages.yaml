@@ -23,9 +23,11 @@ appId: app.monologue.mobile
 # Páginas is a tab (no overlay to close): open it by id, then come back to Hoje.
 - tapOn:
     id: "compasso-tab-pages"
+# The pages shell shows only while the tab mounts; the selected tab is what stays.
 - extendedWaitUntil:
     visible:
-      id: "compasso-pages-shell"
+      id: "compasso-tab-pages"
+      selected: true
     timeout: 10000
 - takeScreenshot: 05-pages
 - tapOn:

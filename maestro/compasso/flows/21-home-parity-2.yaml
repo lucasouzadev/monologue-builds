@@ -9,8 +9,10 @@ appId: app.monologue.mobile
       - tapOn:
           text: "Expandir compositor"
           optional: true
-      - tapOn:
-          point: "50%,86%"
+      - extendedWaitUntil:
+          visible: "Texto da entrada"
+          timeout: 10000
+      - tapOn: "Texto da entrada"
       - inputText: "Mais uma linha do dia para encher a pagina e ver a rolagem e o cabecalho"
       - tapOn: "Guardar"
       - waitForAnimationToEnd
@@ -41,8 +43,10 @@ appId: app.monologue.mobile
 - tapOn:
     text: "Expandir compositor"
     optional: true
-- tapOn:
-    point: "50%,86%"
+- extendedWaitUntil:
+    visible: "Texto da entrada"
+    timeout: 10000
+- tapOn: "Texto da entrada"
 - inputText: "Uma resposta"
 - tapOn: "Guardar"
 - waitForAnimationToEnd

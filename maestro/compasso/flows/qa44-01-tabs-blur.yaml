@@ -13,9 +13,11 @@ appId: app.monologue.mobile
 - takeScreenshot: qa44-01-hoje-rest
 - tapOn:
     id: "compasso-tab-pages"
+# The pages shell shows only while the tab mounts; the selected tab is what stays.
 - extendedWaitUntil:
     visible:
-      id: "compasso-pages-shell"
+      id: "compasso-tab-pages"
+      selected: true
     timeout: 10000
 - waitForAnimationToEnd
 - takeScreenshot: qa44-02-paginas-lit-pages

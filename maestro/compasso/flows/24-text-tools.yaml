@@ -14,8 +14,10 @@ appId: app.monologue.mobile
 - tapOn:
     text: "Expandir compositor"
     optional: true
-- tapOn:
-    point: "50%,86%"
+- extendedWaitUntil:
+    visible: "Texto da entrada"
+    timeout: 10000
+- tapOn: "Texto da entrada"
 - inputText: "veja lucas.club"
 - waitForAnimationToEnd
 - takeScreenshot: 24-compose-link
@@ -32,8 +34,10 @@ appId: app.monologue.mobile
 - tapOn:
     text: "Expandir compositor"
     optional: true
-- tapOn:
-    point: "50%,86%"
+- extendedWaitUntil:
+    visible: "Texto da entrada"
+    timeout: 10000
+- tapOn: "Texto da entrada"
 - inputText: "palavra forte"
 - longPressOn:
     text: "Texto da entrada"
