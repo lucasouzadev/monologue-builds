@@ -109,6 +109,7 @@ jobs:
           xcrun simctl bootstatus "$UDID" -b
           bash builds/tools/sim-language.sh "$UDID"
           xcrun simctl install "$UDID" "$APP"
+          bash builds/tools/sim-preflight.sh "$UDID" app.monologue.mobile "$APP"
           CONTAINER=$(xcrun simctl get_app_container "$UDID" app.monologue.mobile data)
           python3 builds/tools/nav-simulator/seed.py "$CONTAINER/Documents"
       - name: Run five native interaction scenarios
@@ -210,6 +211,7 @@ jobs:
           xcrun simctl bootstatus "$UDID" -b
           bash builds/tools/sim-language.sh "$UDID"
           xcrun simctl install "$UDID" "$APP"
+          bash builds/tools/sim-preflight.sh "$UDID" app.monologue.mobile "$APP"
           echo "BDA_UDID=$UDID" >> "$GITHUB_ENV"
       - name: Drive G1 scenarios with XCUITest
         run: |

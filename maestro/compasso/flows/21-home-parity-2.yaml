@@ -50,3 +50,5 @@ appId: app.monologue.mobile
 - tapOn: "Fechar modo foco"
 - waitForAnimationToEnd
 - takeScreenshot: 21-after-focus
+- assertNotVisible: "Fechar modo foco"
+- assertVisible: ".*Uma resposta.*"

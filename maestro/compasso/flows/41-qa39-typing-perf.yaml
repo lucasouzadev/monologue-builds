@@ -1,3 +1,4 @@
+# diagnostic: screenshots/measurements only; the run reports EVIDENCE, never PASS.
 # QA build 39, cause 4 (owner, 2026-12-12): typing cost with every tab mounted. XCUITest waits for the app to go idle
 # between keys, so a render of the whole screen per key shows up as time. Prints TYPE_MS lines (numbers only) to the
 # encrypted log; the same text, the same steps, before and after a change.

@@ -1,3 +1,4 @@
+# diagnostic: screenshots/measurements only; the run reports EVIDENCE, never PASS.
 # Home parity, part 3 (seeds its own data): the thread line, pinning (the chip under the header), the
 # multi-select mode, deleting and the notice. Screenshots at each state.
 appId: app.monologue.mobile

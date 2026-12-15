@@ -55,3 +55,4 @@ appId: app.monologue.mobile
 - tapOn: "Só esta entrada"
 - waitForAnimationToEnd
 - takeScreenshot: 26-deleted-start
+- assertNotVisible: "Só esta entrada"

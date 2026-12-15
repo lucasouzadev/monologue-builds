@@ -133,6 +133,9 @@ jobs:
           # The flows use the app's Portuguese texts; the app follows the device language, so the simulator must be pt-BR.
           bash builds/tools/sim-language.sh "$UDID"
           xcrun simctl install "$UDID" "$APP"
+          # Seconds, before minutes of flows: booted, pt-BR, installed, opens and stays up. A failure stops here with one line
+          # saying what to fix, instead of every flow failing for the same reason. The app is reinstalled clean afterwards.
+          bash builds/tools/sim-preflight.sh "$UDID" app.monologue.mobile "$APP"
           xcrun simctl ui "$UDID" appearance light || true
           echo "SIM_UDID=$UDID" >> "$GITHUB_ENV"
           echo "Installed simulator app built from $SOURCE_SHA"

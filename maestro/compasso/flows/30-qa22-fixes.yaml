@@ -1,3 +1,4 @@
+# diagnostic: screenshots/measurements only; the run reports EVIDENCE, never PASS.
 # QA 22 fixes, ONE run, one screenshot per fix (owner 2026-11-21: "abra o simulador, teste o que corrigiu, envie a imagem").
 # Every step after the first is optional so one miss never hides the other shots. Evidence is encrypted like every flow's.
 appId: app.monologue.mobile

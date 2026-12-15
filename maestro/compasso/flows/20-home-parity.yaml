@@ -1,3 +1,4 @@
+# diagnostic: screenshots/measurements only; the run reports EVIDENCE, never PASS.
 # Home parity (Lote C): the same steps on the React home and on the native home, screenshots at each state, so the two
 # can be compared picture by picture. Writes a short, a long, a link and a task message.
 appId: app.monologue.mobile

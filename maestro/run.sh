@@ -60,7 +60,9 @@ for flow in *.yaml; do
       [ "$flow_result" -eq 0 ] && break
     done
   fi
-  if [ "$flow_result" -eq 0 ]; then echo "RESULT $flow: PASS"; else
+  # A "# diagnostic" flow only collects screenshots or numbers: it never reports PASS, so nobody reads it as a checked result.
+  if [ "$flow_result" -eq 0 ] && head -6 "$flow" | grep -q '^# diagnostic'; then echo "RESULT $flow: EVIDENCE (prints only, nothing asserted)";
+  elif [ "$flow_result" -eq 0 ]; then echo "RESULT $flow: PASS"; else
     echo "RESULT $flow: FAIL"; status=1
     # Content-free reason: only Maestro's own failure line, which names the selector from this public flow file (never app text or screens).
     grep -oE "(Assertion is false|Element not found)[^|]{0,140}" "$SH/.last-flow.log" 2>/dev/null | head -1 | sed "s/^/STEP $flow: /"

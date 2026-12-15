@@ -113,6 +113,27 @@ for (const f of flowFiles) {
   });
 }
 
+// A flow may not "pass" without checking where it landed: after its last action (tap, typing, swipe, key) there must be an
+// assertion (assertVisible / assertNotVisible / extendedWaitUntil / assertTrue). A screenshot alone proves nothing: the flow
+// would pass with the wrong screen open. Measurement flows that only collect screenshots say "# diagnostic" in their first lines.
+const ACTION = /^-\s*(tapOn|doubleTapOn|longPressOn|inputText|eraseText|swipe|pressKey|scroll|scrollUntilVisible|back|hideKeyboard|launchApp|openLink)\b/;
+const ASSERT = /^-\s*(assertVisible|assertNotVisible|extendedWaitUntil|assertTrue|assertWithAI)\b/;
+for (const f of flowFiles) {
+  if (f.includes('/support/')) continue;
+  const text = readFileSync(f, 'utf8');
+  if (/^#\s*(diagnostic|only-when-named)/m.test(text.split('\n').slice(0, 6).join('\n'))) continue;
+  let lastAction = -1; let lastAssert = -1;
+  text.split('\n').forEach((line, i) => {
+    if (/^\s*#/.test(line)) return;
+    const t = line.replace(/^\s{0,2}/, '');
+    if (!/^-\s/.test(line)) return; // top-level commands only
+    if (ACTION.test(t)) lastAction = i; else if (ASSERT.test(t)) lastAssert = i;
+  });
+  if (lastAction >= 0 && lastAssert < lastAction) {
+    problems.push(`${relative(flowsDir, f)}:${lastAction + 1} ends without checking the result: add an assertion (id first) after the last action`);
+  }
+}
+
 if (flag === '--write-contract' && contractOut) {
   writeFileSync(contractOut, `${JSON.stringify({
     note: 'Written by monologue-builds tools/check-maestro-selectors.mjs. The Maestro flows rely on these; rename one only together with its flow.',
