@@ -21,12 +21,16 @@ appId: app.monologue.mobile
 - tapOn: "Abrir calendário"
 - waitForAnimationToEnd
 - takeScreenshot: qa46-02-a-calendar
-# Day 2 of the month is a past day on every run date after the 2nd; the page opens with its compose.
+# The calendar is native: its days are not text. Day 2 sits at 38%,44% (first week, third column) and is a past day on every run date
+# after the 2nd; the arrow of the day's card (86%,72%) opens that page with its compose.
 - tapOn:
-    text: "2"
-    optional: true
+    point: "38%,44%"
 - waitForAnimationToEnd
-- takeScreenshot: qa46-02-b-old-page
+- takeScreenshot: qa46-02-b-day-selected
+- tapOn:
+    point: "86%,72%"
+- waitForAnimationToEnd
+- takeScreenshot: qa46-02-b2-old-page
 - tapOn: "Abrir anexos"
 - waitForAnimationToEnd
 - takeScreenshot: qa46-02-c-tray
