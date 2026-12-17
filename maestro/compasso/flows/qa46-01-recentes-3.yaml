@@ -1,0 +1,38 @@
+# Item 5 (owner, 2026-12-17): the strip raised by holding the compose's "+" takes at most 3. Four synthetic photos are added to the
+# simulator library; three can be marked, the fourth tap changes nothing ("Anexar 3", never "Anexar 4"). Synthetic data only.
+appId: app.monologue.mobile
+---
+- launchApp:
+    clearState: true
+    permissions:
+      all: allow
+- addMedia:
+    - ../../fixtures/fx1.png
+    - ../../fixtures/fx2.png
+    - ../../fixtures/fx3.png
+    - ../../fixtures/fx4.png
+- extendedWaitUntil:
+    visible:
+      id: "compasso-tab-today"
+    timeout: 60000
+- longPressOn: "Abrir anexos"
+- waitForAnimationToEnd
+- takeScreenshot: qa46-01-a-strip
+- tapOn:
+    text: "Foto"
+    index: 0
+- tapOn:
+    text: "Foto"
+    index: 1
+- tapOn:
+    text: "Foto"
+    index: 2
+- assertVisible: "(Anexar|Attach) 3"  # maestro-check: ignore (the count is dynamic)
+- takeScreenshot: qa46-01-b-three-marked
+- tapOn:
+    text: "Foto"
+    index: 3
+- waitForAnimationToEnd
+- assertVisible: "(Anexar|Attach) 3"  # maestro-check: ignore (the count is dynamic)
+- assertNotVisible: "(Anexar|Attach) 4"  # maestro-check: ignore (the count is dynamic)
+- takeScreenshot: qa46-01-c-fourth-refused

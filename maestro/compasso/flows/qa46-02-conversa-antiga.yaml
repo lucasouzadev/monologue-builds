@@ -1,0 +1,60 @@
+# diagnostic: screenshots only; the run reports EVIDENCE, never PASS.
+# Item 4 (owner, 2026-12-17): photos added on an OLD page must stay on it. Open a past day from the calendar, add two synthetic photos
+# through the "+" tray, then look at Hoje: its compose must be clean, also after a message is sent. Synthetic data only.
+appId: app.monologue.mobile
+---
+- launchApp:
+    clearState: true
+    permissions:
+      all: allow
+- addMedia:
+    - ../../fixtures/fx1.png
+    - ../../fixtures/fx2.png
+- extendedWaitUntil:
+    visible:
+      id: "compasso-tab-today"
+    timeout: 60000
+- tapOn: "Abrir menu lateral"
+- extendedWaitUntil:
+    visible: "Abrir calendário"
+    timeout: 10000
+- tapOn: "Abrir calendário"
+- waitForAnimationToEnd
+- takeScreenshot: qa46-02-a-calendar
+# Day 2 of the month is a past day on every run date after the 2nd; the page opens with its compose.
+- tapOn:
+    text: "2"
+    optional: true
+- waitForAnimationToEnd
+- takeScreenshot: qa46-02-b-old-page
+- tapOn: "Abrir anexos"
+- waitForAnimationToEnd
+- takeScreenshot: qa46-02-c-tray
+- tapOn:
+    text: "(Fotos|Photos)"
+    optional: true
+- waitForAnimationToEnd
+- takeScreenshot: qa46-02-d-photos-panel
+- tapOn:
+    text: "Foto"
+    index: 0
+    optional: true
+- tapOn:
+    text: "Foto"
+    index: 1
+    optional: true
+- takeScreenshot: qa46-02-e-two-marked
+- tapOn:
+    text: "(Anexar|Attach) .*"
+    optional: true
+- waitForAnimationToEnd
+- takeScreenshot: qa46-02-f-old-page-with-photos
+- tapOn:
+    id: "compasso-tab-today"
+- waitForAnimationToEnd
+- takeScreenshot: qa46-02-g-today-after
+- tapOn: "Texto da entrada"
+- inputText: "QA sintetico: mensagem de hoje"
+- tapOn: "Guardar"
+- waitForAnimationToEnd
+- takeScreenshot: qa46-02-h-today-after-send
