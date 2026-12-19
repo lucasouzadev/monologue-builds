@@ -33,8 +33,12 @@ appId: app.monologue.mobile
     visible: "Texto da entrada"
     timeout: 10000
 - tapOn: "Texto da entrada"
-- inputText: "QA 46 @estudar @olhar @futuro @ideias @leituras @viagens"
+# Ends on a plain word: a trailing "@tag" keeps the tag suggestions open over the compose.
+- inputText: "QA 46 @estudar @olhar @futuro @ideias @leituras @viagens fim"
 - tapOn: "Guardar"
+- extendedWaitUntil:
+    visible: "QA 46.*"
+    timeout: 15000
 - waitForAnimationToEnd
 - tapOn:
     id: "compasso-tab-tags"
