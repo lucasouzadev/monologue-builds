@@ -33,8 +33,27 @@ appId: app.monologue.mobile
     visible: "Texto da entrada"
     timeout: 10000
 - tapOn: "Texto da entrada"
-# Ends on a plain word: a trailing "@tag" keeps the tag suggestions open over the compose.
-- inputText: "QA 46 @estudar @olhar @futuro @ideias @leituras @viagens fim"
+# A typed "@word" is only text: a tag exists once the "Criar tag" row of the @ mention panel is tapped (as 40-qa39-repro does).
+- inputText: "QA 46 "
+- inputText: "@estudar"
+- tapOn:
+    text: "(Criar|Adicionar) tag estudar"
+- inputText: "@olhar"
+- tapOn:
+    text: "(Criar|Adicionar) tag olhar"
+- inputText: "@futuro"
+- tapOn:
+    text: "(Criar|Adicionar) tag futuro"
+- inputText: "@ideias"
+- tapOn:
+    text: "(Criar|Adicionar) tag ideias"
+- inputText: "@leituras"
+- tapOn:
+    text: "(Criar|Adicionar) tag leituras"
+- inputText: "@viagens"
+- tapOn:
+    text: "(Criar|Adicionar) tag viagens"
+- inputText: "fim"
 - tapOn: "Guardar"
 - extendedWaitUntil:
     visible: "QA 46.*"
