@@ -78,7 +78,10 @@ appId: app.monologue.mobile
       id: "compasso-letters"
     timeout: 10000
 - waitForAnimationToEnd
-- tapOn: "Anexar"
+# The "+" sits inside the pill's own button, so the accessibility tree shows only "Escrever uma carta": tap it by position
+# (left end of the pill, 11% / 86% of the screen).
+- tapOn:
+    point: "11%,86%"
 - waitForAnimationToEnd
 - takeScreenshot: qa46-04-cartas-bandeja
 - tapOn: "Foto ou vídeo"
