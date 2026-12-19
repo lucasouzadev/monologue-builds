@@ -40,6 +40,7 @@ appId: app.monologue.mobile
     visible: "QA 46.*"
     timeout: 15000
 - waitForAnimationToEnd
+- takeScreenshot: qa46-02b-hoje-com-entrada
 - tapOn:
     id: "compasso-tab-tags"
 - extendedWaitUntil:
