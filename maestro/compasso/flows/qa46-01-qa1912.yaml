@@ -1,0 +1,89 @@
+# Owner QA 19/12 (private repo docs/bugs/qa-2026-12-19.md): centred empty states, Marcadores' search pill and the fade under "…",
+# Cartas' "+" → "Foto ou vídeo" opening the picker over the screen, and "Selecionar entradas" dimmed outside Hoje.
+# Synthetic: a clean install and test text only. Plain PNG screens for the owner's review.
+appId: app.monologue.mobile
+---
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible:
+      id: "compasso-tab-today"
+    timeout: 120000
+# 1. The empty Hoje: the group centred on the screen.
+- extendedWaitUntil:
+    visible:
+      id: "compasso-today-empty"
+    timeout: 20000
+- waitForAnimationToEnd
+- takeScreenshot: qa46-01-hoje-vazia
+# 1. Marcadores with no tags: its empty state centred too.
+- tapOn:
+    id: "compasso-tab-tags"
+- extendedWaitUntil:
+    visible:
+      id: "compasso-tags"
+    timeout: 10000
+- waitForAnimationToEnd
+- takeScreenshot: qa46-02-marcadores-vazio
+# 2. Enough tags to run the chips under "…", then Marcadores: the pill at the compose's size, over the blur.
+- tapOn:
+    id: "compasso-tab-today"
+- tapOn: "Expandir compositor"
+- extendedWaitUntil:
+    visible: "Texto da entrada"
+    timeout: 10000
+- tapOn: "Texto da entrada"
+- inputText: "QA 46 @estudar @olhar @futuro @ideias @leituras @viagens"
+- tapOn: "Guardar"
+- waitForAnimationToEnd
+- tapOn:
+    id: "compasso-tab-tags"
+- extendedWaitUntil:
+    visible:
+      id: "compasso-tags-chips"
+    timeout: 10000
+- waitForAnimationToEnd
+- takeScreenshot: qa46-03-marcadores-pill-fade
+- assertVisible:
+    id: "compasso-tags-search"
+# 4. Cartas: "+" → "Foto ou vídeo" must show the photo picker over the screen (it froze behind it).
+- tapOn:
+    id: "compasso-tab-letters"
+- extendedWaitUntil:
+    visible:
+      id: "compasso-letters"
+    timeout: 10000
+- waitForAnimationToEnd
+- tapOn: "Anexar"
+- waitForAnimationToEnd
+- takeScreenshot: qa46-04-cartas-bandeja
+- tapOn: "Foto ou vídeo"
+- extendedWaitUntil:
+    visible: "(Cancelar|Cancel)"
+    timeout: 10000
+- takeScreenshot: qa46-05-cartas-galeria
+- tapOn: "(Cancelar|Cancel)"
+- waitForAnimationToEnd
+# Back in Cartas, the screen still takes touches.
+- tapOn:
+    id: "compasso-tab-today"
+- extendedWaitUntil:
+    visible:
+      id: "compasso-timeline-scroll"
+    timeout: 10000
+# 5. Cartas: "Selecionar entradas" is dimmed; a tap leaves the tab bar in place.
+- tapOn:
+    id: "compasso-tab-letters"
+- waitForAnimationToEnd
+- tapOn: "Abrir menu lateral"
+- waitForAnimationToEnd
+- takeScreenshot: qa46-06-gaveta-cartas
+- tapOn: "Selecionar entradas"
+- waitForAnimationToEnd
+- takeScreenshot: qa46-07-depois-selecionar
+# Close the drawer (tap the screen beside it): the bar is still there, no selection started.
+- tapOn:
+    point: "92%,50%"
+- waitForAnimationToEnd
+- assertVisible:
+    id: "compasso-tab-today"
