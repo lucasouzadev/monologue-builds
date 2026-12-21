@@ -237,6 +237,8 @@ jobs:
       MONOLOGUE_IOS_SHARE_EXTENSION: ${{ secrets.IOS_SHARE_EXTENSION_PROVISIONING_PROFILE_BASE64 != '' && 'on' || 'off' }}
       # Baseline 25: the Widgets extension is ALWAYS on for a real build (the owner asked for widgets): a missing profile fails the credentials check below instead of silently shipping without them.
       MONOLOGUE_IOS_WIDGET_EXTENSION: ${{ inputs.ios_widget_extension && 'on' || 'off' }}
+      # ADR-0007: the letter notification extension, only when its profile exists.
+      MONOLOGUE_IOS_NOTIFICATION_EXTENSION: ${{ secrets.IOS_NOTIFICATION_EXTENSION_PROVISIONING_PROFILE_BASE64 != '' && 'on' || 'off' }}
     steps:
       - name: Require a strong ARTIFACT_PASSPHRASE before spending a build on it
         env:
@@ -257,6 +259,7 @@ jobs:
           IOS_SHARE_EXTENSION_PROVISIONING_PROFILE_BASE64: ${{ secrets.IOS_SHARE_EXTENSION_PROVISIONING_PROFILE_BASE64 }}
           # Baseline 25 only (Widgets App ID `app.monologue.mobile.ExpoWidgetsTarget`, same App Group); ignored below 25.
           IOS_WIDGET_EXTENSION_PROVISIONING_PROFILE_BASE64: ${{ secrets.IOS_WIDGET_EXTENSION_PROVISIONING_PROFILE_BASE64 }}
+          IOS_NOTIFICATION_EXTENSION_PROVISIONING_PROFILE_BASE64: ${{ secrets.IOS_NOTIFICATION_EXTENSION_PROVISIONING_PROFILE_BASE64 }}
           ASC_KEY_ID: ${{ vars.ASC_KEY_ID }}
           ASC_ISSUER_ID: ${{ vars.ASC_ISSUER_ID }}
           ASC_API_KEY_BASE64: ${{ secrets.ASC_API_KEY_BASE64 }}
@@ -288,6 +291,7 @@ jobs:
           IOS_SHARE_EXTENSION_PROVISIONING_PROFILE_BASE64: ${{ secrets.IOS_SHARE_EXTENSION_PROVISIONING_PROFILE_BASE64 }}
           # Baseline 25 only (Widgets App ID `app.monologue.mobile.ExpoWidgetsTarget`, same App Group); ignored below 25.
           IOS_WIDGET_EXTENSION_PROVISIONING_PROFILE_BASE64: ${{ secrets.IOS_WIDGET_EXTENSION_PROVISIONING_PROFILE_BASE64 }}
+          IOS_NOTIFICATION_EXTENSION_PROVISIONING_PROFILE_BASE64: ${{ secrets.IOS_NOTIFICATION_EXTENSION_PROVISIONING_PROFILE_BASE64 }}
           ASC_KEY_ID: ${{ vars.ASC_KEY_ID }}
           ASC_ISSUER_ID: ${{ vars.ASC_ISSUER_ID }}
           ASC_API_KEY_BASE64: ${{ secrets.ASC_API_KEY_BASE64 }}
