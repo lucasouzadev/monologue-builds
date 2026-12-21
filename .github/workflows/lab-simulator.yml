@@ -50,6 +50,8 @@ env:
   # The lab needs neither extension; leaving them out shortens the build and removes two places it can fail.
   MONOLOGUE_IOS_SHARE_EXTENSION: 'off'
   MONOLOGUE_IOS_WIDGET_EXTENSION: 'off'
+  # ADR-0007: compiled (unsigned) so its Swift is checked before a real build.
+  MONOLOGUE_IOS_NOTIFICATION_EXTENSION: 'on'
   # Read at bundle time by apps/mobile/app/index.tsx. The owner's builds and OTAs have neither.
   EXPO_PUBLIC_COMPASSO_LAB: '1'
   EXPO_PUBLIC_SUPABASE_URL: ${{ vars.EXPO_PUBLIC_SUPABASE_URL }}
