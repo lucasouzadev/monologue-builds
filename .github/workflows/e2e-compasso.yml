@@ -48,6 +48,9 @@ jobs:
     timeout-minutes: 120
     env:
       EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+      # This job calls xcodebuild itself, so eas.json's Sentry settings never apply; without a token the source map upload fails
+      # the build (run 51258514595). A simulator build has no use for uploaded source maps: same value as the simulator profile.
+      SENTRY_DISABLE_AUTO_UPLOAD: "true"
       DEVELOPER_DIR: ${{ vars.IOS_DEVELOPER_DIR || '/Applications/Xcode_26.6.app/Contents/Developer' }}
     steps:
       - name: Require authorization for this execution
