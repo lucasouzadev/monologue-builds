@@ -49,7 +49,6 @@ appId: app.monologue.mobile
 - waitForAnimationToEnd
 - takeScreenshot: 25-menu-after-scroll
 - waitForAnimationToEnd
-- tapOn: "Escrever"
 - tapOn: "Selecionar texto"
 - waitForAnimationToEnd
 - takeScreenshot: 25-text-select
