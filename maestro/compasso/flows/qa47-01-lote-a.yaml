@@ -1,0 +1,54 @@
+# Owner QA 23/12, round 1, batch A: what an empty app offers, the short message menu and the selection under the header.
+# Clean install, synthetic text only.
+appId: app.monologue.mobile
+---
+- launchApp:
+    clearState: true
+- waitForAnimationToEnd
+# R1.7: nothing written today, so the drawer's selection does nothing (no "0 selecionadas").
+- tapOn: "Abrir menu lateral"
+- waitForAnimationToEnd
+- takeScreenshot: qa47-01-gaveta-dia-vazio
+- tapOn: "Selecionar entradas"
+- waitForAnimationToEnd
+- assertNotVisible: ".*selecionadas.*"
+- tapOn:
+    point: "92%,50%"
+- waitForAnimationToEnd
+# R1.6: both sides of Cartas have an illustration.
+- tapOn:
+    id: "compasso-tab-letters"
+- waitForAnimationToEnd
+- assertVisible: "Nenhuma carta ainda"
+- takeScreenshot: qa47-02-cartas-caixa
+- tapOn: "Enviadas"
+- waitForAnimationToEnd
+- assertVisible: "Nenhuma carta enviada"
+- takeScreenshot: qa47-03-cartas-enviadas
+- tapOn:
+    id: "compasso-tab-today"
+- waitForAnimationToEnd
+- runFlow: support/seed-home.yaml
+# R1.2: a message near the top opens for selection under the header, whole.
+- longPressOn: ".*mais longa.*"
+- waitForAnimationToEnd
+- tapOn: "Selecionar texto"
+- waitForAnimationToEnd
+- assertVisible: "Levar o texto escolhido ao compose"
+- takeScreenshot: qa47-04-selecionar-texto
+- tapOn: "Sair da seleção de texto"
+- waitForAnimationToEnd
+# R1.9: Copiar, Fixar, Favoritar on top; Responder in the list; Adicionar holds what is new on the message.
+- longPressOn: ".*mais longa.*"
+- waitForAnimationToEnd
+- assertVisible: "Copiar"
+- assertVisible: "Responder"
+- takeScreenshot: qa47-05-menu
+- tapOn: "Adicionar"
+- waitForAnimationToEnd
+- assertVisible: "Tag"
+- takeScreenshot: qa47-06-adicionar
+- tapOn: "Tag"
+- waitForAnimationToEnd
+- takeScreenshot: qa47-07-tag
+- assertVisible: "Cancelar edição"
