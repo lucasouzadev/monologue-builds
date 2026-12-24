@@ -51,4 +51,4 @@ appId: app.monologue.mobile
 - tapOn: "Tag"
 - waitForAnimationToEnd
 - takeScreenshot: qa47-07-tag
-- assertVisible: "Cancelar edição"
+- assertVisible: "(Criar ou buscar tag|Cancelar edição)"  # the compact Tag sheet; the editor on an older binary

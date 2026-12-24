@@ -29,6 +29,12 @@ on:
         required: true
         default: all
         options: [all, tab-bar-states, tab-bar, format-bar, tag-field, probe-selftest, diary, diary-letters, diary-tags, diary-pages, diary-drawer, diary-calendar]
+      runner:
+        description: Mac that compiles. The Intel one is the way round when GitHub hands out no Apple silicon Mac
+        type: choice
+        required: true
+        default: macos-26
+        options: [macos-26, macos-26-intel]
       native_baseline:
         description: Native baseline label embedded in the build
         type: choice
@@ -61,7 +67,7 @@ env:
 
 jobs:
   lab:
-    runs-on: macos-26
+    runs-on: ${{ inputs.runner }}
     timeout-minutes: 90
     env:
       EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
@@ -105,12 +111,12 @@ jobs:
           echo "sha=$sha" >> "$GITHUB_OUTPUT"
           if [ -f src/apps/mobile/src/lab/currentLabStart.ts ]; then
             # The launch argument picks the screen: the bundle is the same for every fixture, so the cache key is the commit alone.
-            echo "multi=true" >> "$GITHUB_OUTPUT"; echo "bundled=diary" >> "$GITHUB_OUTPUT"; echo "key=sim-lab-$sha" >> "$GITHUB_OUTPUT"
+            echo "multi=true" >> "$GITHUB_OUTPUT"; echo "bundled=diary" >> "$GITHUB_OUTPUT"; echo "key=sim-lab-$RUNNER_ARCH-$sha" >> "$GITHUB_OUTPUT"
             if [ "$FIXTURE" = all ]; then echo "fixtures=$ALL_FIXTURES" >> "$GITHUB_OUTPUT"; else echo "fixtures=$FIXTURE" >> "$GITHUB_OUTPUT"; fi
           else
             # Older source: the screen is baked into the bundle, so one build = one screen.
             test "$FIXTURE" != all || { echo '::error::This source commit predates launch-argument lab starts (currentLabStart.ts). Choose one fixture.'; exit 1; }
-            echo "multi=false" >> "$GITHUB_OUTPUT"; echo "bundled=$FIXTURE" >> "$GITHUB_OUTPUT"; echo "key=sim-lab-$sha-$FIXTURE" >> "$GITHUB_OUTPUT"
+            echo "multi=false" >> "$GITHUB_OUTPUT"; echo "bundled=$FIXTURE" >> "$GITHUB_OUTPUT"; echo "key=sim-lab-$RUNNER_ARCH-$sha-$FIXTURE" >> "$GITHUB_OUTPUT"
             echo "fixtures=$FIXTURE" >> "$GITHUB_OUTPUT"
           fi
       - name: Restore a previous simulator build of this exact commit
