@@ -29,6 +29,8 @@ jobs:
         run: node tools/check-public-e2e-privacy.mjs
       - name: Artifact encryption tests (GCM round trip, tamper, legacy CBC, short/absent passphrase)
         run: node --test tools/artifact-crypto.test.mjs
+      - name: Every real build ships with everything on
+        run: node --test tools/build-completeness.test.mjs
       - name: Shell and Python syntax
         run: |
           for f in tools/ci.sh tools/lab-shots.sh tools/sim-language.sh tools/sim-preflight.sh tools/android-smoke/smoke.sh maestro/run.sh maestro/audit-passes.sh maestro/android-e2e.sh; do bash -n "$f"; done

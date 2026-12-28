@@ -1,5 +1,12 @@
 # monologue-builds
 
+## Como as builds são feitas (dono, 28/12)
+
+- **Builds nativas não usam a Expo/EAS na nuvem.** APK e IPA são compilados neste repositório, nos runners do GitHub (`build.yml`, `eas build --local`). A Expo é usada para **OTA** (EAS Update, `ota.yml`); além disso, só guarda as variáveis de ambiente e o número da build (`appVersionSource: remote`).
+- As chaves do Sentry e do PostHog vêm **do GitHub**, deste repositório: `SENTRY_DSN`, `POSTHOG_KEY` e o secret `SENTRY_AUTH_TOKEN` (sobe os símbolos do crash). O workflow entrega cada uma ao app com o nome que o código espera; vale para build e OTA.
+- **Tudo ligado, sempre:** Share, widget, notificação, Sentry e PostHog. Faltando um perfil ou chave, a build falha antes de compilar. Não há opção para desligar.
+- Um comando só, e só com ordem do dono: `tools/ci.sh build <ref> <channel> --owner-authorized`.
+
 ## For reviewers
 
 Monologue is a local-first iPhone app: what you write stays on the device, and there is no account. The source is private because the app is headed for a commercial launch; this repository shows how it is built, tested and shipped.

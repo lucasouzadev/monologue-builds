@@ -14,6 +14,7 @@
 #   tools/ci.sh wait <run_id>                                   block until the run completes, print conclusion
 #   tools/ci.sh progress <run_id>                               the step the run is on and how long each finished step took (read this, don't guess)
 #   tools/ci.sh results <run_id>                                print every "RESULT <flow>: PASS|FAIL" line of the run
+#   tools/ci.sh build <ref> <channel> --owner-authorized [platforms]   REAL build (IPA/APK), every extension, Sentry and PostHog on
 # Visual evidence is encrypted. See SECURE_QA_ARTIFACTS.md.
 # Signed native builds require an explicit owner request.
 set -euo pipefail
@@ -97,6 +98,10 @@ case "$cmd" in
   e2e-ios|e2e-ios-cached)
     echo "Retired legacy iOS suite. Use tools/ci.sh e2e-compasso for a new simulator build." >&2
     exit 2 ;;
+  build)   # REAL native build (IPA + APK), everything on. Only with the owner's order for THIS execution.
+    [ "${3:-}" = "--owner-authorized" ] || { echo "usage: tools/ci.sh build <ref> <testers|production|preview|development> --owner-authorized [platforms]" >&2; exit 2; }
+    dispatch build.yml "authorize_native_build=true" "native_baseline=compasso" "platforms=${4:-both}" "channel=${2:?channel}" \
+      "source_ref=$(resolve_ref "${1:?ref}")" "upload_apple=true" ;;
   status)
     gh api "repos/$REPO/actions/${1:+workflows/$1/}runs?per_page=5" --jq '.workflow_runs[]|[.id,.name,.status,.conclusion,.created_at]|@tsv' ;;
   wait) wait_run "${1:?run id}" ;;

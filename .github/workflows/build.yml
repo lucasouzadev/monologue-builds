@@ -38,10 +38,6 @@ on:
         description: Upload the signed IPA directly to App Store Connect (TestFlight processing follows)
         type: boolean
         default: true
-      ios_widget_extension:
-        description: Include the iOS widgets extension (needs the Widgets App ID profile in IOS_WIDGET_EXTENSION_PROVISIONING_PROFILE_BASE64); turn off to build iOS without it
-        type: boolean
-        default: true
       publish_latest:
         description: Also publish the APK at the STABLE public key `latest/Monologue.apk` (the short link behind the custom domain); leave off for development/preview builds
         type: boolean
@@ -63,6 +59,9 @@ env:
   # Public client configuration; must match this channel's EAS environment.
   EXPO_PUBLIC_SUPABASE_URL: ${{ vars.EXPO_PUBLIC_SUPABASE_URL }}
   EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ${{ vars.EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY }}
+  # App names on the left, GitHub names on the right: nothing here is looked up in Expo.
+  EXPO_PUBLIC_SENTRY_DSN: ${{ vars.SENTRY_DSN || secrets.SENTRY_DSN }}
+  EXPO_PUBLIC_POSTHOG_KEY: ${{ vars.POSTHOG_KEY || secrets.POSTHOG_KEY }}
 
 jobs:
   preflight:
@@ -151,8 +150,19 @@ jobs:
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: node scripts/ci/local-build-credentials.cjs android
+      - name: Require every service key before compiling
+        env:
+          SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
+        run: |
+          missing=
+          [ -n "$EXPO_PUBLIC_SENTRY_DSN" ] || missing="$missing SENTRY_DSN"
+          [ -n "$EXPO_PUBLIC_POSTHOG_KEY" ] || missing="$missing POSTHOG_KEY"
+          [ -n "$SENTRY_AUTH_TOKEN" ] || missing="$missing SENTRY_AUTH_TOKEN"
+          [ -z "$missing" ] || { echo "Missing GitHub variable or secret:$missing" >&2; exit 1; }
       - name: Compile signed Release APK on this runner (no EAS cloud build)
         working-directory: apps/mobile
+        env:
+          SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
         run: |
           mkdir -p "$RUNNER_TEMP/monologue-artifacts"
           eas build --local --platform android --profile "github-$BUILD_CHANNEL" --non-interactive --output "$RUNNER_TEMP/monologue-artifacts/Monologue.apk"
@@ -233,12 +243,10 @@ jobs:
       FASTLANE_SKIP_UPDATE_CHECK: '1'
       FASTLANE_HIDE_CHANGELOG: '1'
       FASTLANE_OPT_OUT_USAGE: '1'
-      # Baseline 21: the iOS Share Extension is built only when its signing profile exists; without it the app ships without the extension (owner 2026-10-18).
-      MONOLOGUE_IOS_SHARE_EXTENSION: ${{ secrets.IOS_SHARE_EXTENSION_PROVISIONING_PROFILE_BASE64 != '' && 'on' || 'off' }}
-      # Baseline 25: the Widgets extension is ALWAYS on for a real build (the owner asked for widgets): a missing profile fails the credentials check below instead of silently shipping without them.
-      MONOLOGUE_IOS_WIDGET_EXTENSION: ${{ inputs.ios_widget_extension && 'on' || 'off' }}
-      # ADR-0007: the letter notification extension, only when its profile exists.
-      MONOLOGUE_IOS_NOTIFICATION_EXTENSION: ${{ secrets.IOS_NOTIFICATION_EXTENSION_PROVISIONING_PROFILE_BASE64 != '' && 'on' || 'off' }}
+      # Owner 28/12: every real build ships with all extensions; a missing profile fails the credentials check below.
+      MONOLOGUE_IOS_SHARE_EXTENSION: 'on'
+      MONOLOGUE_IOS_WIDGET_EXTENSION: 'on'
+      MONOLOGUE_IOS_NOTIFICATION_EXTENSION: 'on'
     steps:
       - name: Require a strong ARTIFACT_PASSPHRASE before spending a build on it
         env:
@@ -296,8 +304,19 @@ jobs:
           ASC_ISSUER_ID: ${{ vars.ASC_ISSUER_ID }}
           ASC_API_KEY_BASE64: ${{ secrets.ASC_API_KEY_BASE64 }}
         run: node scripts/ci/local-build-credentials.cjs ios
+      - name: Require every service key before compiling
+        env:
+          SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
+        run: |
+          missing=
+          [ -n "$EXPO_PUBLIC_SENTRY_DSN" ] || missing="$missing SENTRY_DSN"
+          [ -n "$EXPO_PUBLIC_POSTHOG_KEY" ] || missing="$missing POSTHOG_KEY"
+          [ -n "$SENTRY_AUTH_TOKEN" ] || missing="$missing SENTRY_AUTH_TOKEN"
+          [ -z "$missing" ] || { echo "Missing GitHub variable or secret:$missing" >&2; exit 1; }
       - name: Compile signed App Store IPA on this Mac (no EAS cloud build)
         working-directory: apps/mobile
+        env:
+          SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
         run: |
           mkdir -p "$RUNNER_TEMP/monologue-artifacts"
           eas build --local --platform ios --profile "github-$BUILD_CHANNEL" --non-interactive --output "$RUNNER_TEMP/monologue-artifacts/Monologue.ipa"
