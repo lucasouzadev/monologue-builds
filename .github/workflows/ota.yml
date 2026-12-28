@@ -101,6 +101,8 @@ jobs:
       - name: Publish update
         working-directory: apps/mobile
         env:
+          EXPO_PUBLIC_SENTRY_DSN: ${{ vars.SENTRY_DSN || secrets.SENTRY_DSN }}
+          EXPO_PUBLIC_POSTHOG_KEY: ${{ vars.POSTHOG_KEY || secrets.POSTHOG_KEY }}
           CHANNEL: ${{ inputs.channel }}
           PLATFORM: ${{ inputs.platform }}
           UPDATE_MESSAGE: ${{ inputs.message }}
@@ -117,7 +119,10 @@ jobs:
             *) echo "Unsupported OTA channel: $CHANNEL" >&2; exit 1 ;;
           esac
           # An OTA replaces the whole JS bundle: without these keys it would switch Sentry and PostHog off on installed apps.
-          eas env:exec "$eas_environment" "node -e \"const m=['EXPO_PUBLIC_SENTRY_DSN','EXPO_PUBLIC_POSTHOG_KEY'].filter(k=>!process.env[k]);if(m.length){console.error('Missing: '+m.join(', '));process.exit(1)}\"" --non-interactive
+          missing=
+          [ -n "$EXPO_PUBLIC_SENTRY_DSN" ] || missing="$missing SENTRY_DSN"
+          [ -n "$EXPO_PUBLIC_POSTHOG_KEY" ] || missing="$missing POSTHOG_KEY"
+          [ -z "$missing" ] || { echo "Missing GitHub variable or secret:$missing" >&2; exit 1; }
           eas update --channel "$CHANNEL" --platform "$PLATFORM" --environment "$eas_environment" --message "$UPDATE_MESSAGE" --non-interactive
 
   recover-apk-upload:

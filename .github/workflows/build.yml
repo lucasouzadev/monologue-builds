@@ -59,6 +59,9 @@ env:
   # Public client configuration; must match this channel's EAS environment.
   EXPO_PUBLIC_SUPABASE_URL: ${{ vars.EXPO_PUBLIC_SUPABASE_URL }}
   EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ${{ vars.EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY }}
+  # App names on the left, GitHub names on the right: nothing here is looked up in Expo.
+  EXPO_PUBLIC_SENTRY_DSN: ${{ vars.SENTRY_DSN || secrets.SENTRY_DSN }}
+  EXPO_PUBLIC_POSTHOG_KEY: ${{ vars.POSTHOG_KEY || secrets.POSTHOG_KEY }}
 
 jobs:
   preflight:
@@ -148,12 +151,14 @@ jobs:
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: node scripts/ci/local-build-credentials.cjs android
       - name: Require every service key before compiling
-        working-directory: apps/mobile
         env:
           SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
         run: |
-          case "$BUILD_CHANNEL" in development|preview) eas_environment="$BUILD_CHANNEL" ;; *) eas_environment=production ;; esac
-          eas env:exec "$eas_environment" "node -e \"const m=['EXPO_PUBLIC_SENTRY_DSN','EXPO_PUBLIC_POSTHOG_KEY','SENTRY_AUTH_TOKEN'].filter(k=>!process.env[k]);if(m.length){console.error('Missing: '+m.join(', '));process.exit(1)}\"" --non-interactive
+          missing=
+          [ -n "$EXPO_PUBLIC_SENTRY_DSN" ] || missing="$missing SENTRY_DSN"
+          [ -n "$EXPO_PUBLIC_POSTHOG_KEY" ] || missing="$missing POSTHOG_KEY"
+          [ -n "$SENTRY_AUTH_TOKEN" ] || missing="$missing SENTRY_AUTH_TOKEN"
+          [ -z "$missing" ] || { echo "Missing GitHub variable or secret:$missing" >&2; exit 1; }
       - name: Compile signed Release APK on this runner (no EAS cloud build)
         working-directory: apps/mobile
         env:
@@ -300,12 +305,14 @@ jobs:
           ASC_API_KEY_BASE64: ${{ secrets.ASC_API_KEY_BASE64 }}
         run: node scripts/ci/local-build-credentials.cjs ios
       - name: Require every service key before compiling
-        working-directory: apps/mobile
         env:
           SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
         run: |
-          case "$BUILD_CHANNEL" in development|preview) eas_environment="$BUILD_CHANNEL" ;; *) eas_environment=production ;; esac
-          eas env:exec "$eas_environment" "node -e \"const m=['EXPO_PUBLIC_SENTRY_DSN','EXPO_PUBLIC_POSTHOG_KEY','SENTRY_AUTH_TOKEN'].filter(k=>!process.env[k]);if(m.length){console.error('Missing: '+m.join(', '));process.exit(1)}\"" --non-interactive
+          missing=
+          [ -n "$EXPO_PUBLIC_SENTRY_DSN" ] || missing="$missing SENTRY_DSN"
+          [ -n "$EXPO_PUBLIC_POSTHOG_KEY" ] || missing="$missing POSTHOG_KEY"
+          [ -n "$SENTRY_AUTH_TOKEN" ] || missing="$missing SENTRY_AUTH_TOKEN"
+          [ -z "$missing" ] || { echo "Missing GitHub variable or secret:$missing" >&2; exit 1; }
       - name: Compile signed App Store IPA on this Mac (no EAS cloud build)
         working-directory: apps/mobile
         env:
