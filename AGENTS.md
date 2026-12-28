@@ -7,6 +7,13 @@ Built on agent-kit 1.7.1; generic rules in `docs/agents/standard/`. Owner decisi
 ## Session start
 Read this file and `README.md`. Newest state first (`tools/ci.sh`, latest runs). Output to the owner: caveman, ≤ 15 lines, in Brazilian Portuguese, canary = form of address the owner gives at session start, never stored (`docs/agents/standard/CANARY.md`). Lead from plain talk (skills `session-guide`, `intent-compiler`); near usage limits offer a continuation prompt (skill `baton-pass`).
 
+## Como as builds são feitas (dono, 28/12)
+
+- **Builds nativas não usam a Expo/EAS na nuvem.** APK e IPA são compilados neste repositório, nos runners do GitHub (`build.yml`, `eas build --local`). A Expo é usada para **OTA** (EAS Update, `ota.yml`); além disso, só guarda as variáveis de ambiente e o número da build (`appVersionSource: remote`).
+- As chaves de serviço (`EXPO_PUBLIC_SENTRY_DSN`, `EXPO_PUBLIC_POSTHOG_KEY`) continuam guardadas no ambiente da Expo, que a ferramenta lê mesmo compilando localmente; `SENTRY_AUTH_TOKEN` é um secret deste repositório (sobe os símbolos do crash).
+- **Tudo ligado, sempre:** Share, widget, notificação, Sentry e PostHog. Faltando um perfil ou chave, a build falha antes de compilar. Não há opção para desligar.
+- Um comando só, e só com ordem do dono: `tools/ci.sh build <ref> <channel> --owner-authorized`.
+
 ## Never, in this repository
 - Print, echo, log or commit a secret, token, passphrase, `.p8`, keystore, provisioning profile, or anything decoded from them. Masking protects logs only, never a file.
 - Upload or publish raw screenshots, videos, logcat/syslog, databases, user notes, drafts or images. Evidence is encrypted (`SECURE_QA_ARTIFACTS.md`: AES-256-GCM, `visual-evidence.tgz.enc`).

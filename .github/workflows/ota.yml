@@ -116,6 +116,8 @@ jobs:
             production|testers) eas_environment=production ;;
             *) echo "Unsupported OTA channel: $CHANNEL" >&2; exit 1 ;;
           esac
+          # An OTA replaces the whole JS bundle: without these keys it would switch Sentry and PostHog off on installed apps.
+          eas env:exec "$eas_environment" "node -e \"const m=['EXPO_PUBLIC_SENTRY_DSN','EXPO_PUBLIC_POSTHOG_KEY'].filter(k=>!process.env[k]);if(m.length){console.error('Missing: '+m.join(', '));process.exit(1)}\"" --non-interactive
           eas update --channel "$CHANNEL" --platform "$PLATFORM" --environment "$eas_environment" --message "$UPDATE_MESSAGE" --non-interactive
 
   recover-apk-upload:
