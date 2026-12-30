@@ -9,19 +9,12 @@ appId: app.monologue.mobile
       id: "compasso-tab-today"
     timeout: 60000
 - waitForAnimationToEnd
-- openLink: compasso://entry/1794754800000-qaantiga
-# iOS asks "Abrir com Monólogo?". The question belongs to the system, not to the app, so Maestro cannot find its button by text
-# (run 52696863506): when the message did not come by itself, tap where "Abrir" is.
+# The hook leaves today empty, so Hoje itself links to the last written day. A compasso:// link made iOS ask "Abrir com Monólogo?", and the
+# tap on that question failed by text (run 52696863506) and, once, by place (run 52717339968).
 - extendedWaitUntil:
-    visible: ".*Lista do mes passado.*"  # maestro-check: ignore
-    timeout: 6000
-    optional: true
-- runFlow:
-    when:
-      notVisible: ".*Lista do mes passado.*"  # maestro-check: ignore
-    commands:
-      - tapOn:
-          point: "73%,53%"
+    visible: "Ver 15 de nov.*"  # maestro-check: ignore
+    timeout: 20000
+- tapOn: "Ver 15 de nov.*"  # maestro-check: ignore
 - extendedWaitUntil:
     visible: ".*Lista do mes passado.*"  # maestro-check: ignore
     timeout: 60000
@@ -51,17 +44,10 @@ appId: app.monologue.mobile
 - tapOn: "Confirmar"
 - waitForAnimationToEnd
 - assertNotVisible: ".*Lista do mes passado.*"  # maestro-check: ignore
-- openLink: compasso://entry/1794754800000-qaantiga
 - extendedWaitUntil:
-    visible: ".*Lista do mes passado.*"  # maestro-check: ignore
-    timeout: 6000
-    optional: true
-- runFlow:
-    when:
-      notVisible: ".*Lista do mes passado.*"  # maestro-check: ignore
-    commands:
-      - tapOn:
-          point: "73%,53%"
+    visible: "Ver 15 de nov.*"  # maestro-check: ignore
+    timeout: 20000
+- tapOn: "Ver 15 de nov.*"  # maestro-check: ignore
 - extendedWaitUntil:
     visible: ".*Lista do mes passado.*"  # maestro-check: ignore
     timeout: 60000
