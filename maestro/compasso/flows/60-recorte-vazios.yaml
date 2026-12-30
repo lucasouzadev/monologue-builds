@@ -24,7 +24,7 @@ appId: app.monologue.mobile
     visible:
       id: "compasso-tab-today"
     timeout: 30000
-# 2. Favoritas with nothing favourited (on iOS the system's own empty view answers this, not the JS drawing).
+# 2. Favoritas with nothing favourited (a native sheet).
 - tapOn: "Abrir menu lateral"
 - extendedWaitUntil:
     visible: "Favoritos"
@@ -40,3 +40,48 @@ appId: app.monologue.mobile
     visible:
       id: "compasso-tab-today"
     timeout: 30000
+# 3. The other native sheets with nothing in them.
+- tapOn: "Abrir menu lateral"
+- extendedWaitUntil:
+    visible: "Fixadas"
+    timeout: 10000
+- tapOn: "Fixadas"
+- extendedWaitUntil:
+    visible: "Nada fixado ainda"
+    timeout: 10000
+- waitForAnimationToEnd
+- takeScreenshot: 60-fixadas-vazia
+- launchApp
+- extendedWaitUntil:
+    visible:
+      id: "compasso-tab-today"
+    timeout: 30000
+- tapOn: "Abrir menu lateral"
+- extendedWaitUntil:
+    visible: "Lixeira"
+    timeout: 10000
+- tapOn: "Lixeira"
+- extendedWaitUntil:
+    visible: "Nada na lixeira"
+    timeout: 10000
+- waitForAnimationToEnd
+- takeScreenshot: 60-lixeira-vazia
+- launchApp
+- extendedWaitUntil:
+    visible:
+      id: "compasso-tab-today"
+    timeout: 30000
+- tapOn:
+    id: "compasso-tab-tags"
+- extendedWaitUntil:
+    visible:
+      id: "compasso-tags"
+    timeout: 10000
+- waitForAnimationToEnd
+- takeScreenshot: 60-marcadores-vazio
+- tapOn:
+    id: "compasso-tab-letters"
+- waitForAnimationToEnd
+- takeScreenshot: 60-cartas-vazia
+- assertVisible:
+    id: "compasso-tab-letters"
