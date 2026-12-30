@@ -15,13 +15,17 @@ appId: app.monologue.mobile
 - waitForAnimationToEnd
 - assertVisible: "Duplicar"
 - takeScreenshot: qa48-01-menu
-- tapOn: "Duplicar"
-# The notice stays 4 s: straight to its button.
+# The notice stays 4 s, less than Maestro takes to settle, take a screenshot and look the button up (run 52678769166: the tap came
+# after the notice had left). So: no settling, no screenshot, and the button by its place.
+- tapOn:
+    text: "Duplicar"
+    waitToSettleTimeoutMs: 50
 - extendedWaitUntil:
-    visible: ".*Entrada duplicada.*"
+    visible: "Desfazer"
     timeout: 10000
-- takeScreenshot: qa48-02-copia-e-aviso
-- tapOn: "Desfazer"
+- tapOn:
+    point: "50%,15%"
+    waitToSettleTimeoutMs: 50
 - waitForAnimationToEnd
 - takeScreenshot: qa48-03-depois-de-desfazer
 - assertVisible: ".*comprar pao.*"
@@ -34,6 +38,10 @@ appId: app.monologue.mobile
 - tapOn: "Organizar"
 - waitForAnimationToEnd
 - tapOn: "Duplicar"
+- extendedWaitUntil:
+    visible: ".*Entrada duplicada.*"
+    timeout: 10000
+- takeScreenshot: qa48-02-copia-e-aviso
 - waitForAnimationToEnd
 - assertVisible:
     text: ".*comprar pao.*"
