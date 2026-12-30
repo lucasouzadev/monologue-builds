@@ -1,3 +1,4 @@
+# only-when-named: needs the app of monologue PR #450 (issue #421). Remove this line when that PR merges.
 # Issue #421 (monologue): "Duplicar" on a message of today. The copy opens on Hoje with its notice; "Desfazer" removes only the copy.
 # Clean install, synthetic text only.
 appId: app.monologue.mobile

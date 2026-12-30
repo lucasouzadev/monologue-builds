@@ -84,7 +84,7 @@ let checked = 0;
 for (const f of flowFiles) {
   const lines = readFileSync(f, 'utf8').split('\n');
   const mine = allTyped;
-  // A measurement flow for a special build ("# only-when-named") may use ids that only that build has: reported, not failed.
+  // A measurement flow for a special build ("# only-when-named") may use ids and texts that only that build has: reported, not failed.
   const probe = /#\s*only-when-named/.test(readFileSync(f, 'utf8').split('\n').slice(0, 6).join('\n'));
   lines.forEach((line, i) => {
     if (/#\s*maestro-check:\s*ignore/.test(line) || /^\s*#/.test(line)) return;
@@ -109,6 +109,7 @@ for (const f of flowFiles) {
     const sub = (w) => re.test(w) || samples(value).some((v) => w.toLowerCase().includes(v.toLowerCase()));
     if (mine.some(sub)) return;
     if (SYSTEM.some((w) => re.test(w))) return;
+    if (probe) { console.log(`MAESTRO-SELECTOR NOTE ${where} text "${value}" is not in this app source (the flow runs only when named)`); return; }
     problems.push(`${where} text "${value}" is not a text or label in the app (renamed, translated, or gone?)`);
   });
 }
