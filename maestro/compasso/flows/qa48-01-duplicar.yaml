@@ -1,0 +1,41 @@
+# Issue #421 (monologue): "Duplicar" on a message of today. The copy opens on Hoje with its notice; "Desfazer" removes only the copy.
+# Clean install, synthetic text only.
+appId: app.monologue.mobile
+---
+- runFlow: support/seed-home.yaml
+- scrollUntilVisible:
+    element:
+      text: ".*comprar pao.*"
+    direction: DOWN
+    timeout: 20000
+    waitToSettleTimeoutMs: 500
+- longPressOn: ".*comprar pao.*"
+- waitForAnimationToEnd
+- tapOn: "Organizar"
+- waitForAnimationToEnd
+- assertVisible: "Duplicar"
+- takeScreenshot: qa48-01-menu
+- tapOn: "Duplicar"
+# The notice stays 4 s: straight to its button.
+- extendedWaitUntil:
+    visible: ".*Entrada duplicada.*"
+    timeout: 10000
+- takeScreenshot: qa48-02-copia-e-aviso
+- tapOn: "Desfazer"
+- waitForAnimationToEnd
+- takeScreenshot: qa48-03-depois-de-desfazer
+- assertVisible: ".*comprar pao.*"
+- assertNotVisible:
+    text: ".*comprar pao.*"
+    index: 1
+# Again, and this time it stays.
+- longPressOn: ".*comprar pao.*"
+- waitForAnimationToEnd
+- tapOn: "Organizar"
+- waitForAnimationToEnd
+- tapOn: "Duplicar"
+- waitForAnimationToEnd
+- assertVisible:
+    text: ".*comprar pao.*"
+    index: 1
+- takeScreenshot: qa48-04-duas-mensagens

@@ -1,0 +1,54 @@
+# Issue #421 (monologue): a message on a past page offers "Trazer para hoje"; the copy opens on Hoje and the original stays.
+# A message written on a past page is the only past one a clean install can have. Synthetic text only.
+appId: app.monologue.mobile
+---
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible:
+      id: "compasso-tab-today"
+    timeout: 60000
+- tapOn: "Abrir menu lateral"
+- extendedWaitUntil:
+    visible: "Abrir calendário"
+    timeout: 10000
+- tapOn: "Abrir calendário"
+- waitForAnimationToEnd
+# Day 2 by position, as in qa46-02: the calendar is native and its days are not text.
+- tapOn:
+    point: "38%,44%"
+- waitForAnimationToEnd
+- tapOn:
+    point: "86%,72%"
+- waitForAnimationToEnd
+- takeScreenshot: qa48-05-pagina-antiga
+- tapOn:
+    text: "Expandir compositor"
+    optional: true
+- extendedWaitUntil:
+    visible: "Texto da entrada"
+    timeout: 10000
+- tapOn: "Texto da entrada"
+- inputText: "Lista do mes passado"
+- tapOn: "Guardar"
+- extendedWaitUntil:
+    visible: "Lista do mes passado"
+    timeout: 15000
+- tapOn:
+    point: "50%,30%"
+- waitForAnimationToEnd
+- longPressOn: "Lista do mes passado"
+- waitForAnimationToEnd
+- tapOn:
+    text: "Organizar"
+    optional: true
+- waitForAnimationToEnd
+- assertVisible: "Trazer para hoje"
+- takeScreenshot: qa48-06-menu-dia-antigo
+- tapOn: "Trazer para hoje"
+- extendedWaitUntil:
+    visible: ".*Entrada trazida para hoje.*"
+    timeout: 10000
+- takeScreenshot: qa48-07-em-hoje
+- waitForAnimationToEnd
+- assertVisible: "Lista do mes passado"
