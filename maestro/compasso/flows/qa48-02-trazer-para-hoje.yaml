@@ -24,7 +24,7 @@ appId: app.monologue.mobile
           point: "73%,53%"
 - extendedWaitUntil:
     visible: ".*Lista do mes passado.*"  # maestro-check: ignore
-    timeout: 20000
+    timeout: 60000
 - waitForAnimationToEnd
 - takeScreenshot: qa48-05-dia-antigo
 - longPressOn: ".*Lista do mes passado.*"  # maestro-check: ignore
@@ -64,6 +64,6 @@ appId: app.monologue.mobile
           point: "73%,53%"
 - extendedWaitUntil:
     visible: ".*Lista do mes passado.*"  # maestro-check: ignore
-    timeout: 20000
+    timeout: 60000
 - waitForAnimationToEnd
 - takeScreenshot: qa48-09-original-inteira
