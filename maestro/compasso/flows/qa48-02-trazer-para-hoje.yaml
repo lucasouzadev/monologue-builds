@@ -1,4 +1,3 @@
-# only-when-named: needs the app of monologue PR #450 (issue #421). Remove this line when that PR merges.
 # Issue #421 (monologue): a message of a past day offers "Trazer para hoje"; the copy opens on Hoje with its own photo and its task open.
 # "ignore" marks the words the hook wrote. Deleting the copy leaves the original whole. The past message is synthetic, written by maestro/hooks/qa48-02-trazer-para-hoje.sh.
 appId: app.monologue.mobile
