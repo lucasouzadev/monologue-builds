@@ -30,7 +30,8 @@ appId: app.monologue.mobile
 - longPressOn: ".*Lista do mes passado.*"  # maestro-check: ignore
 - waitForAnimationToEnd
 - assertVisible: "Trazer para hoje"
-- assertNotVisible: "Duplicar"
+# "Duplicar" must not be offered here: the app's own test checks it (entry-copy). Maestro cannot, it also reads a name iOS gives the
+# icon, which is not on the screen (run 52706041942).
 - takeScreenshot: qa48-06-menu-dia-antigo
 - tapOn: "Trazer para hoje"
 - extendedWaitUntil:
