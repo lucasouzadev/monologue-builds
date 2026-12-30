@@ -1,0 +1,42 @@
+# Owner 29/12 (Recorte drawings): the calendar's empty day and the Favoritas list, on a clean install with test text only.
+# Still PNG screens for the owner's review; nothing here asserts a drawing, only that the screen opens and shows its sentence.
+appId: app.monologue.mobile
+---
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible:
+      id: "compasso-tab-today"
+    timeout: 120000
+# 1. The calendar on a day with no entries: the drawing sits above "Nenhuma entrada neste dia.".
+- tapOn: "Abrir menu lateral"
+- extendedWaitUntil:
+    visible: "Abrir calendário"
+    timeout: 10000
+- tapOn: "Abrir calendário"
+- extendedWaitUntil:
+    visible: "Nenhuma entrada neste dia."
+    timeout: 10000
+- waitForAnimationToEnd
+- takeScreenshot: 60-dia-sem-registro
+- launchApp
+- extendedWaitUntil:
+    visible:
+      id: "compasso-tab-today"
+    timeout: 30000
+# 2. Favoritas with nothing favourited (on iOS the system's own empty view answers this, not the JS drawing).
+- tapOn: "Abrir menu lateral"
+- extendedWaitUntil:
+    visible: "Favoritos"
+    timeout: 10000
+- tapOn: "Favoritos"
+- extendedWaitUntil:
+    visible: "Nada favoritado ainda"
+    timeout: 10000
+- waitForAnimationToEnd
+- takeScreenshot: 60-favoritas-vazia
+- launchApp
+- extendedWaitUntil:
+    visible:
+      id: "compasso-tab-today"
+    timeout: 30000
