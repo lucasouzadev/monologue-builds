@@ -1,0 +1,32 @@
+# only-when-named
+# The reaction sheet behind the "+" of the rail (owner 30/12: it came up invisible). Screenshots only; a person reads them.
+appId: app.monologue.mobile
+---
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible:
+      id: "compasso-tab-today"
+    timeout: 60000
+- tapOn:
+    text: "Expandir compositor"
+    optional: true
+- extendedWaitUntil:
+    visible: "Texto da entrada"
+    timeout: 10000
+- tapOn: "Texto da entrada"
+- inputText: "Uma mensagem longa para ficar atras da folha de reacoes e mostrar se o vidro desfoca"
+- tapOn: "Guardar"
+- extendedWaitUntil:
+    visible: ".*vidro desfoca.*"
+    timeout: 15000
+- waitForAnimationToEnd
+- longPressOn: ".*vidro desfoca.*"
+- waitForAnimationToEnd
+- takeScreenshot: 70-menu
+- tapOn: "Mais emojis"
+- extendedWaitUntil:
+    visible: "Pesquisar emoji"
+    timeout: 10000
+- waitForAnimationToEnd
+- takeScreenshot: 70-reaction-sheet

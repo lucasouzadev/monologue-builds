@@ -29,6 +29,11 @@ on:
         required: true
         default: development
         options: [development, preview]
+      upload_to_expo:
+        description: Also send the SIMULATOR build to the Expo account (private), to open it in an Expo cloud simulator
+        type: boolean
+        required: false
+        default: false
 
 permissions:
   contents: read
@@ -189,6 +194,19 @@ jobs:
         with:
           path: ${{ runner.temp }}/sim/Compasso.tar.gz
           key: ${{ steps.simcache.outputs.cache-primary-key }}
+      # Owner 30/12: to try the app in an Expo cloud simulator. Nothing is compiled there; the upload goes to the private Expo
+      # account. Its output holds the build's link, so it stays in a file on the runner and is never printed (public log).
+      - name: Send the simulator build to the Expo account
+        if: inputs.upload_to_expo
+        working-directory: src/apps/mobile
+        run: |
+          if eas upload --platform ios --build-path "$RUNNER_TEMP/sim/Compasso.tar.gz" --non-interactive > "$RUNNER_TEMP/eas-upload.log" 2>&1; then
+            echo 'Simulator build sent to the Expo account.'
+          else
+            echo '::error::eas upload failed'
+            grep -viE 'https?://|token' "$RUNNER_TEMP/eas-upload.log" | tail -n 8
+            exit 1
+          fi
       - name: Boot a simulator and install the app
         id: simulator
         # Every simctl call below has its own limit, so a hung simulator fails here in minutes with the call that hung,
