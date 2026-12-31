@@ -32,11 +32,19 @@ appId: app.monologue.mobile
 - inputText: "tres"
 - waitForAnimationToEnd
 - takeScreenshot: qa49-03-compose
+# Back to the first line (the owner could not): a tap after its words puts the cursor there and the line stays a task.
+- tapOn:
+    point: "60%,47%"
+- waitForAnimationToEnd
+- inputText: " editado"
+- waitForAnimationToEnd
+- takeScreenshot: qa49-03b-linha-de-cima
 - tapOn: "Guardar"
 - extendedWaitUntil:
     visible: ".*dois.*"
     timeout: 15000
 - waitForAnimationToEnd
 - assertVisible: ".*tres.*"
+- assertVisible: ".*um editado.*"  # maestro-check: ignore
 - assertNotVisible: ".*\\[ \\].*"  # maestro-check: ignore
 - takeScreenshot: qa49-04-salvo
