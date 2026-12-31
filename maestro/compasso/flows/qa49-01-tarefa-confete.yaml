@@ -1,0 +1,31 @@
+# QA 2.1 (30/12): ticking the last open task of a message shows confetti. The widget's notification is not covered (the
+# simulator build has no widget). Maestro waits for the animation to end before a screenshot, so the shots show the ticked
+# task and not the confetti (runs 52898921574, 52902597149).
+appId: app.monologue.mobile
+---
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible:
+      id: "compasso-tab-today"
+    timeout: 60000
+- tapOn: "Expandir compositor"
+- extendedWaitUntil:
+    visible: "Texto da entrada"
+    timeout: 10000
+- tapOn: "Texto da entrada"
+- inputText: "[ ] leite"
+- tapOn: "Guardar"
+- extendedWaitUntil:
+    visible: ".*leite.*"
+    timeout: 15000
+- waitForAnimationToEnd
+- takeScreenshot: qa49-01-tarefa-aberta
+# The box itself: a tap on the words' element lands in the middle of the bubble, below the box (run 52893400411).
+- tapOn:
+    point: "79%,26%"
+    waitToSettleTimeoutMs: 100
+- takeScreenshot: qa49-02-confete
+- waitForAnimationToEnd
+- assertVisible: ".*leite.*"
+- takeScreenshot: qa49-03-concluida
