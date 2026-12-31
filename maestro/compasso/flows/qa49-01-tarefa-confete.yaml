@@ -20,8 +20,9 @@ appId: app.monologue.mobile
     timeout: 15000
 - waitForAnimationToEnd
 - takeScreenshot: qa49-01-tarefa-aberta
+# The box itself: a tap on the words' element lands in the middle of the bubble, below the box (run 52893400411).
 - tapOn:
-    text: ".*leite.*"
+    point: "79%,26%"
     waitToSettleTimeoutMs: 100
 - takeScreenshot: qa49-02-confete
 - waitForAnimationToEnd
