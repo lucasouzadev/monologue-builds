@@ -1,0 +1,28 @@
+# diagnostic: hidden marks that OPEN a line ("## ", "**") must leave no trace in the composer (read the screenshot).
+appId: app.monologue.mobile
+---
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible:
+      id: "compasso-tab-today"
+    timeout: 60000
+- tapOn: "Expandir compositor"
+- extendedWaitUntil:
+    visible: "Texto da entrada"
+    timeout: 10000
+- tapOn: "Texto da entrada"
+- inputText: "## Titulo"
+- pressKey: Enter
+- inputText: "**forte** fim"
+- pressKey: Enter
+- inputText: "antes"
+- pressKey: Enter
+- inputText: "*leve* depois"
+- waitForAnimationToEnd
+- takeScreenshot: qa49-05-compositor
+- tapOn: "Guardar"
+- extendedWaitUntil:
+    visible: ".*forte.*"
+    timeout: 15000
+- takeScreenshot: qa49-05-salvo

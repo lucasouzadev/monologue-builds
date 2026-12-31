@@ -1,0 +1,48 @@
+# "Mesclar" (owner QA 30/12, item 3): one day at a time, only days that have content, and a choice kept across days. The past is
+# synthetic, written by maestro/hooks/72-merge-days.sh; "ignore" marks the words the hook wrote.
+appId: app.monologue.mobile
+---
+- launchApp
+- extendedWaitUntil:
+    visible: ".*comprar leite.*"  # maestro-check: ignore
+    timeout: 60000
+- waitForAnimationToEnd
+- longPressOn: ".*comprar leite.*"  # maestro-check: ignore
+- waitForAnimationToEnd
+- tapOn: "Organizar"
+- waitForAnimationToEnd
+- tapOn: "Mesclar"
+- extendedWaitUntil:
+    visible: "Dia anterior"
+    timeout: 10000
+- waitForAnimationToEnd
+- assertNotVisible: ".*pagar o aluguel.*"  # maestro-check: ignore
+- takeScreenshot: 72-merge-hoje
+- tapOn: "Dia anterior"
+- extendedWaitUntil:
+    visible: ".*15 de novembro.*"  # maestro-check: ignore
+    timeout: 10000
+- assertVisible: ".*pagar o aluguel.*"  # maestro-check: ignore
+- assertNotVisible: ".*comprar leite.*Hoje.*"  # maestro-check: ignore
+- takeScreenshot: 72-merge-dia-15
+# The empty days between 10 and 15 are skipped.
+- tapOn: "Dia anterior"
+- extendedWaitUntil:
+    visible: ".*10 de novembro.*"  # maestro-check: ignore
+    timeout: 10000
+- assertVisible: ".*regar as plantas.*"  # maestro-check: ignore
+- tapOn: ".*regar as plantas.*"  # maestro-check: ignore
+- waitForAnimationToEnd
+- assertVisible: "Revisar \\(2\\)"  # maestro-check: ignore
+- takeScreenshot: 72-merge-dia-10-escolhida
+- tapOn: "Próximo dia"
+- extendedWaitUntil:
+    visible: ".*15 de novembro.*"  # maestro-check: ignore
+    timeout: 10000
+# The choice made on another day is still counted.
+- assertVisible: "Revisar \\(2\\)"  # maestro-check: ignore
+- takeScreenshot: 72-merge-volta
+- tapOn: "Revisar \\(2\\)"  # maestro-check: ignore
+- waitForAnimationToEnd
+- assertVisible: ".*regar as plantas.*"  # maestro-check: ignore
+- takeScreenshot: 72-merge-revisar

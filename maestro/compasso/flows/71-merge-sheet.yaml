@@ -24,9 +24,9 @@ appId: app.monologue.mobile
 - waitForAnimationToEnd
 - assertVisible: ".*ficam guardadas.*"
 - takeScreenshot: 71-merge-info
-# iOS 26 shows the dialog as a popover with no "OK" button (run 52893887171): a tap outside closes it.
+# Outside the small box: on iOS 26 it is a popover with no OK button (run 52893887171).
 - tapOn:
-    point: "50%,75%"
+    point: "50%,85%"
 - waitForAnimationToEnd
 - tapOn: "Filtrar"
 - waitForAnimationToEnd

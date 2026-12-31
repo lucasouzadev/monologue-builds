@@ -3,6 +3,8 @@
 set -u
 export PATH="$PATH:$HOME/.maestro/bin"
 ROOT="$(cd "$(dirname "$0")" && pwd)"
+# Flow names may come separated by spaces or commas.
+FLOW_ONLY="${FLOW_ONLY:-}"; FLOW_ONLY="${FLOW_ONLY//,/ }"
 case "${FLOW_ONLY:-}" in
   '@huge '*)
     # Targeted accessibility check before the long full-suite/audit gate.
@@ -27,6 +29,7 @@ status=0
 if command -v timeout >/dev/null; then TMO="timeout ${FLOW_TIMEOUT:-360}"; T30="timeout 30"; elif command -v gtimeout >/dev/null; then TMO="gtimeout ${FLOW_TIMEOUT:-360}"; T30="gtimeout 30"; else TMO=""; T30=""; fi
 SH="$ROOT/shots"; mkdir -p "$SH"
 export MAESTRO_EXPECTED_UPDATE_ID="${EXPECTED_UPDATE_ID:-}"
+ran=0
 for flow in *.yaml; do
   # FLOW_ONLY="00-warm-update 00b-build-stamp 28-sheet-visuals": a verification subset (the staging gate runs this first, then the full suite).
   if [ -n "${FLOW_ONLY:-}" ] && ! echo " $FLOW_ONLY " | grep -q " ${flow%.yaml} "; then continue; fi
@@ -35,6 +38,7 @@ for flow in *.yaml; do
   # A flow can say which platform it needs in its first lines: "# platform: android" is skipped on the iOS simulator (no camera, no Android intents).
   if head -8 "$flow" | grep -q '^# platform: android' && command -v xcrun >/dev/null && [ -n "${1:-}" ]; then echo "SKIP $flow (android only)"; continue; fi
   echo; echo "=== $flow ($(date +%H:%M:%S)) ==="
+  ran=$((ran+1))
   # Optional per-flow setup that Maestro cannot do itself (an adb intent, for instance): maestro/hooks/<flow>.sh runs right before the flow.
   if [ -f "$ROOT/hooks/${flow%.yaml}.sh" ]; then bash "$ROOT/hooks/${flow%.yaml}.sh" || echo "hook for $flow failed"; fi
   flow_result=0
@@ -137,5 +141,8 @@ if [ -n "${FLOW_ONLY:-}" ] && [ -n "${EXPECTED_UPDATE_ID:-}" ] && [ "$flow" != "
   fi
 fi
 done
+
+# A filter that names no flow must never read as a PASS.
+if [ "$ran" -eq 0 ]; then echo "RESULT no flow ran (FLOW_ONLY matched nothing): FAIL"; status=1; fi
 
 exit $status
