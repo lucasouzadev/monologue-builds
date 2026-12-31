@@ -35,3 +35,10 @@ appId: app.monologue.mobile
 - waitForAnimationToEnd
 - assertVisible: ".*comprar pao.*"
 - takeScreenshot: 71-merge-filtered
+# A kind nothing here has: the empty drawing, in a sheet that stays compact (owner 31/12).
+- tapOn: "Filtrar"
+- waitForAnimationToEnd
+- tapOn: "Músicas"
+- waitForAnimationToEnd
+- assertVisible: "Nenhuma entrada corresponde"
+- takeScreenshot: 71-merge-empty
