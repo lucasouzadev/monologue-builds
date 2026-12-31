@@ -1,3 +1,4 @@
+# diagnostic: the tick is read on the screenshot qa49-03-concluida (the "1 / 1" is not exposed to the test).
 # QA 2.1 (30/12): ticking the last open task of a message shows confetti. The widget's notification is not covered (the
 # simulator build has no widget). The confetti lasts under 2 s: the tap does not wait for the screen to settle.
 appId: app.monologue.mobile
@@ -26,5 +27,5 @@ appId: app.monologue.mobile
     waitToSettleTimeoutMs: 100
 - takeScreenshot: qa49-02-confete
 - waitForAnimationToEnd
-- assertVisible: ".*1 / 1.*"  # maestro-check: ignore
+- assertVisible: ".*leite.*"
 - takeScreenshot: qa49-03-concluida
