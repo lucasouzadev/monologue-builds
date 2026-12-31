@@ -34,7 +34,7 @@ appId: app.monologue.mobile
 - takeScreenshot: qa49-03-compose
 # Back to the first line (the owner could not): a tap after its words puts the cursor there and the line stays a task.
 - tapOn:
-    point: "60%,47%"
+    point: "60%,45.5%"
 - waitForAnimationToEnd
 - inputText: " editado"
 - waitForAnimationToEnd
