@@ -1,5 +1,6 @@
 # QA 2.1 (30/12): ticking the last open task of a message shows confetti. The widget's notification is not covered (the
-# simulator build has no widget). The confetti lasts under 2 s: the tap does not wait for the screen to settle.
+# simulator build has no widget). Maestro waits for the animation to end before a screenshot, so the shots show the ticked
+# task and not the confetti (runs 52898921574, 52902597149).
 appId: app.monologue.mobile
 ---
 - launchApp:
