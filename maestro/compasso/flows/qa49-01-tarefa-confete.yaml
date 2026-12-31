@@ -20,10 +20,11 @@ appId: app.monologue.mobile
     timeout: 15000
 - waitForAnimationToEnd
 - takeScreenshot: qa49-01-tarefa-aberta
+# The box, not the words: tapping the words does not tick the task.
 - tapOn:
-    text: ".*leite.*"
+    point: "78%,26%"
     waitToSettleTimeoutMs: 100
 - takeScreenshot: qa49-02-confete
 - waitForAnimationToEnd
-- assertVisible: ".*leite.*"
+- assertVisible: ".*1 / 1.*"  # maestro-check: ignore
 - takeScreenshot: qa49-03-concluida
