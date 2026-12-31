@@ -1,0 +1,47 @@
+# Owner 31/12 (monologue): a message of a past day can be moved into a thought. The sheet has an "i", shows where the message is and how
+# the thought will read, and only moves on the button. The past is synthetic, written by maestro/hooks/qa49-01-mover.sh.
+appId: app.monologue.mobile
+---
+- launchApp
+- extendedWaitUntil:
+    visible:
+      id: "compasso-tab-today"
+    timeout: 60000
+- waitForAnimationToEnd
+- extendedWaitUntil:
+    visible: "Ver 16 de nov.*"  # maestro-check: ignore
+    timeout: 20000
+- tapOn: "Ver 16 de nov.*"  # maestro-check: ignore
+- extendedWaitUntil:
+    visible: ".*levar o passaporte.*"  # maestro-check: ignore
+    timeout: 60000
+- waitForAnimationToEnd
+- longPressOn: ".*levar o passaporte.*"  # maestro-check: ignore
+- waitForAnimationToEnd
+- assertVisible: "Mover para pensamento"
+- takeScreenshot: qa49-01-menu-dia-antigo
+- tapOn: "Mover para pensamento"
+- extendedWaitUntil:
+    visible: ".*Plano da viagem.*"  # maestro-check: ignore
+    timeout: 20000
+- waitForAnimationToEnd
+- takeScreenshot: qa49-02-lista
+- tapOn: "Informações"
+- waitForAnimationToEnd
+- takeScreenshot: qa49-03-informacoes
+# Outside the small box: on iOS 26 it is a popover with no OK button.
+- tapOn:
+    point: "50%,85%"
+- waitForAnimationToEnd
+- tapOn: ".*Plano da viagem.*"  # maestro-check: ignore
+- extendedWaitUntil:
+    visible:
+      text: "Como vai ficar|COMO VAI FICAR"
+    timeout: 10000
+- assertVisible: ".*reservar hotel.*"  # maestro-check: ignore
+- takeScreenshot: qa49-04-previa
+- tapOn: "Mover"
+- extendedWaitUntil:
+    visible: ".*Entrada movida.*"
+    timeout: 10000
+- takeScreenshot: qa49-05-movida
