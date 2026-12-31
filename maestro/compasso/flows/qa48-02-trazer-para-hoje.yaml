@@ -21,6 +21,9 @@ appId: app.monologue.mobile
 - takeScreenshot: qa48-05-dia-antigo
 - longPressOn: ".*Lista do mes passado.*"  # maestro-check: ignore
 - waitForAnimationToEnd
+# "Mover" is offered on a past day too (owner 31/12), so "Organizar" holds both (run 52897879324).
+- tapOn: "Organizar"
+- waitForAnimationToEnd
 - assertVisible: "Trazer para hoje"
 # "Duplicar" must not be offered here: the app's own test checks it (entry-copy). Maestro cannot, it also reads a name iOS gives the
 # icon, which is not on the screen (run 52706041942).
