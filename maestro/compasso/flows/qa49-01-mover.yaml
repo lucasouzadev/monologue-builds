@@ -18,9 +18,12 @@ appId: app.monologue.mobile
 - waitForAnimationToEnd
 - longPressOn: ".*levar o passaporte.*"  # maestro-check: ignore
 - waitForAnimationToEnd
-- assertVisible: "Mover para pensamento"
+# On the native menu "Mover" lives inside "Organizar" (run 52893248418).
+- tapOn: "Organizar"
+- waitForAnimationToEnd
+- assertVisible: "Mover"
 - takeScreenshot: qa49-01-menu-dia-antigo
-- tapOn: "Mover para pensamento"
+- tapOn: "Mover"
 - extendedWaitUntil:
     visible: ".*Plano da viagem.*"  # maestro-check: ignore
     timeout: 20000
