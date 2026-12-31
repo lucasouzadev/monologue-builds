@@ -1,0 +1,42 @@
+# Owner QA 30/12, item 2 (monologue): any formatted line can be written and rewritten. Task on, two items, Enter, then one erase on the empty
+# item must take its mark away (never a bare "[ ]"), and the next words are typed normally. Synthetic text only.
+appId: app.monologue.mobile
+---
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible:
+      id: "compasso-tab-today"
+    timeout: 60000
+- tapOn: "Expandir compositor"
+- extendedWaitUntil:
+    visible: "Texto da entrada"
+    timeout: 10000
+- tapOn: "Texto da entrada"
+- tapOn: "Abrir anexos"
+- waitForAnimationToEnd
+- tapOn: "Formatar texto"
+- waitForAnimationToEnd
+- tapOn: "Tarefa"
+- waitForAnimationToEnd
+- tapOn: "Voltar ao teclado"
+- waitForAnimationToEnd
+- inputText: "um"
+- pressKey: Enter
+- inputText: "dois"
+- pressKey: Enter
+- takeScreenshot: qa49-01-linha-nova
+- eraseText: 1
+- waitForAnimationToEnd
+- takeScreenshot: qa49-02-marca-apagada
+- inputText: "tres"
+- waitForAnimationToEnd
+- takeScreenshot: qa49-03-compose
+- tapOn: "Guardar"
+- extendedWaitUntil:
+    visible: ".*dois.*"
+    timeout: 15000
+- waitForAnimationToEnd
+- assertVisible: ".*tres.*"
+- assertNotVisible: ".*\\[ \\].*"  # maestro-check: ignore
+- takeScreenshot: qa49-04-salvo
