@@ -1,0 +1,35 @@
+# "Mesclar" (owner QA 30/12, item 3): the day bar, the info button and the filter menu. A clean install has one day only, so both
+# day steps show disabled here; stepping between days is covered by the app's `merge-pick` test. Synthetic text only.
+appId: app.monologue.mobile
+---
+- runFlow: support/seed-home.yaml
+- scrollUntilVisible:
+    element:
+      text: ".*comprar pao.*"
+    direction: DOWN
+    timeout: 20000
+    waitToSettleTimeoutMs: 500
+- longPressOn: ".*comprar pao.*"
+- waitForAnimationToEnd
+- tapOn: "Organizar"
+- waitForAnimationToEnd
+- tapOn: "Mesclar"
+- extendedWaitUntil:
+    visible: "Dia anterior"
+    timeout: 10000
+- assertVisible: "Próximo dia"
+- waitForAnimationToEnd
+- takeScreenshot: 71-merge-day
+- tapOn: "Informações"
+- waitForAnimationToEnd
+- assertVisible: ".*ficam guardadas.*"
+- takeScreenshot: 71-merge-info
+- tapOn: "OK"
+- waitForAnimationToEnd
+- tapOn: "Filtrar"
+- waitForAnimationToEnd
+- takeScreenshot: 71-merge-filter-menu
+- tapOn: "Tarefas"
+- waitForAnimationToEnd
+- assertVisible: ".*comprar pao.*"
+- takeScreenshot: 71-merge-filtered
